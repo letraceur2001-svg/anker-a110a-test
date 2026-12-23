@@ -1,2462 +1,1313 @@
 <!DOCTYPE html>
-<html lang="vi" class="dark">
+<html lang="vi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Anker Prime A110A — Điều khiển Đồng hồ (Web BLE & Mô phỏng)</title>
-  <style>
-    :root {
-      --bg-base: #0b0f14;
-      --bg-card: #121821;
-      --bg-elevated: #171f2b;
-      --bg-input: #0e141c;
-      --border: #253041;
-      --border-strong: #324259;
-      --text-primary: #eef2f7;
-      --text-secondary: #9aa8bc;
-      --text-muted: #6c7c93;
-      --accent: #00a8e8;
-      --accent-hover: #0092cc;
-      --accent-soft: rgba(0, 168, 232, 0.14);
-      --emerald: #10b981;
-      --emerald-soft: rgba(16, 185, 129, 0.14);
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.14);
-      --rose: #ef4444;
-      --rose-soft: rgba(239, 68, 68, 0.14);
-      --radius-sm: 8px;
-      --radius-md: 12px;
-      --radius-lg: 16px;
-      --radius-xl: 24px;
-      --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.35);
-      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html, body {
-      min-height: 100%;
-      background-color: var(--bg-base);
-      background-image:
-        radial-gradient(circle at 15% 0%, rgba(0, 168, 232, 0.08), transparent 40%),
-        radial-gradient(circle at 85% 10%, rgba(16, 185, 129, 0.05), transparent 35%);
-      color: var(--text-primary);
-      font-family: var(--font-sans);
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    body {
-      padding: 16px;
-      overflow-x: hidden;
-    }
-
-    .container {
-      max-width: 1260px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    /* Header */
-    .header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding: 16px 20px;
-      background: linear-gradient(180deg, rgba(23, 31, 43, 0.92), rgba(18, 24, 33, 0.96));
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-card);
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 240px;
-    }
-
-    .brand-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #1b2636, #0d131c);
-      border: 1px solid var(--border-strong);
-      display: grid;
-      place-items: center;
-      color: var(--accent);
-      flex-shrink: 0;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
-    }
-
-    .brand h1 {
-      font-size: 1.1rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      color: var(--text-primary);
-    }
-
-    .brand p {
-      font-size: 0.8rem;
-      color: var(--text-secondary);
-    }
-
-    .header-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .segmented {
-      display: inline-flex;
-      padding: 4px;
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      gap: 4px;
-    }
-
-    .seg-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-secondary);
-      font-family: inherit;
-      font-size: 0.82rem;
-      font-weight: 600;
-      padding: 8px 14px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-    }
-
-    .seg-btn:hover {
-      color: var(--text-primary);
-    }
-
-    .seg-btn.active {
-      background: var(--bg-elevated);
-      color: var(--text-primary);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--border-strong);
-    }
-
-    .seg-btn.active[data-mode="demo"] {
-      color: var(--amber);
-    }
-
-    .seg-btn.active[data-mode="ble"] {
-      color: var(--accent);
-    }
-
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 12px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      background: var(--bg-input);
-      color: var(--text-secondary);
-      max-width: 280px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--text-muted);
-      flex-shrink: 0;
-    }
-
-    .status-badge.demo {
-      border-color: rgba(245, 158, 11, 0.35);
-      background: var(--amber-soft);
-      color: #fbbf24;
-    }
-    .status-badge.demo .status-dot { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
-
-    .status-badge.connected {
-      border-color: rgba(16, 185, 129, 0.35);
-      background: var(--emerald-soft);
-      color: #34d399;
-    }
-    .status-badge.connected .status-dot { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
-
-    .status-badge.connecting {
-      border-color: rgba(0, 168, 232, 0.35);
-      background: var(--accent-soft);
-      color: #38bdf8;
-    }
-    .status-badge.connecting .status-dot { background: var(--accent); animation: pulse 1.2s infinite; }
-
-    .status-badge.error {
-      border-color: rgba(239, 68, 68, 0.35);
-      background: var(--rose-soft);
-      color: #f87171;
-    }
-    .status-badge.error .status-dot { background: var(--rose); }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.85); }
-    }
-
-    /* Notices */
-    .notice-bar {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 12px 16px;
-      border-radius: var(--radius-md);
-      font-size: 0.83rem;
-      line-height: 1.45;
-      border: 1px solid var(--border);
-      background: rgba(18, 24, 33, 0.9);
-      color: var(--text-secondary);
-    }
-
-    .notice-bar.warning {
-      border-color: rgba(245, 158, 11, 0.32);
-      background: rgba(245, 158, 11, 0.08);
-      color: #fcd34d;
-    }
-
-    .notice-bar.danger {
-      border-color: rgba(239, 68, 68, 0.35);
-      background: rgba(239, 68, 68, 0.09);
-      color: #fca5a5;
-    }
-
-    .notice-bar.info {
-      border-color: rgba(0, 168, 232, 0.28);
-      background: rgba(0, 168, 232, 0.07);
-      color: #bae6fd;
-    }
-
-    .notice-bar svg {
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    /* Main Grid */
-    .main-grid {
-      display: grid;
-      grid-template-columns: 380px minmax(0, 1fr);
-      gap: 16px;
-      align-items: start;
-    }
-
-    @media (max-width: 980px) {
-      .main-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-card);
-      overflow: hidden;
-    }
-
-    .card-header {
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--border);
-      background: var(--bg-elevated);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .card-title {
-      font-size: 0.9rem;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--text-primary);
-    }
-
-    .card-body {
-      padding: 18px;
-    }
-
-    .stack {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    /* Device Mockup */
-    .device-stage {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-      padding: 8px 0 4px;
-    }
-
-    .device-bezel {
-      width: 100%;
-      max-width: 240px;
-      aspect-ratio: 3 / 4.2;
-      border-radius: 30px;
-      padding: 12px;
-      background: linear-gradient(145deg, #2a3340, #12161d 55%, #1f2733);
-      border: 1px solid #3c485b;
-      box-shadow:
-        0 20px 40px rgba(0, 0, 0, 0.55),
-        inset 0 1px 1px rgba(255, 255, 255, 0.16),
-        inset 0 -2px 6px rgba(0, 0, 0, 0.6);
-      display: flex;
-      flex-direction: column;
-      position: relative;
-    }
-
-    .device-bezel::after {
-      content: "";
-      position: absolute;
-      bottom: 8px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 46px;
-      height: 4px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.12);
-    }
-
-    .device-screen {
-      flex: 1;
-      margin-bottom: 10px;
-      border-radius: 20px;
-      background: #05080d;
-      border: 1px solid #1b2430;
-      padding: 14px 12px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      position: relative;
-      overflow: hidden;
-      transition: all 0.35s ease;
-    }
-
-    .device-screen.clock-on {
-      background:
-        radial-gradient(circle at 50% 25%, rgba(0, 168, 232, 0.18), transparent 65%),
-        #070b11;
-      box-shadow: inset 0 0 28px rgba(0, 168, 232, 0.1);
-    }
-
-    .device-screen.clock-off {
-      background: #040609;
-      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.9);
-    }
-
-    .screen-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 0.68rem;
-      color: var(--text-muted);
-      font-family: var(--font-mono);
-    }
-
-    .screen-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 6px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text-secondary);
-      font-size: 0.64rem;
-    }
-
-    .screen-pill.on {
-      background: rgba(16, 185, 129, 0.16);
-      color: #34d399;
-    }
-
-    .screen-center {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      gap: 6px;
-    }
-
-    .digital-time {
-      font-family: var(--font-mono);
-      font-size: 2.35rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      line-height: 1;
-      color: #e6f6ff;
-      text-shadow: 0 0 18px rgba(0, 168, 232, 0.45);
-    }
-
-    .digital-sec {
-      font-family: var(--font-mono);
-      font-size: 0.95rem;
-      color: var(--accent);
-      font-weight: 600;
-    }
-
-    .digital-date {
-      font-size: 0.78rem;
-      color: #93c5fd;
-      margin-top: 2px;
-      font-weight: 500;
-    }
-
-    .standby-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      color: var(--text-muted);
-    }
-
-    .standby-box svg {
-      opacity: 0.35;
-    }
-
-    .standby-label {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: #5b6a80;
-    }
-
-    .standby-pure {
-      opacity: 0.12;
-      font-size: 0.68rem;
-      color: var(--text-muted);
-    }
-
-    .screen-bottom {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.68rem;
-      color: var(--text-muted);
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      padding-top: 8px;
-    }
-
-    .model-tag {
-      font-family: var(--font-mono);
-      letter-spacing: 0.06em;
-      color: var(--text-secondary);
-      font-weight: 600;
-    }
-
-    .state-caption {
-      font-size: 0.76rem;
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg-input);
-      color: var(--text-secondary);
-      text-align: center;
-    }
-
-    .state-caption.sim {
-      color: #fbbf24;
-      border-color: rgba(245, 158, 11, 0.28);
-      background: var(--amber-soft);
-    }
-
-    .state-caption.tx-only {
-      color: #38bdf8;
-      border-color: rgba(0, 168, 232, 0.28);
-      background: var(--accent-soft);
-    }
-
-    .standby-pref {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-      cursor: pointer;
-    }
-
-    /* Switch */
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 14px;
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      gap: 12px;
-    }
-
-    .toggle-row strong {
-      display: block;
-      font-size: 0.9rem;
-      color: var(--text-primary);
-    }
-
-    .toggle-row span {
-      display: block;
-      font-size: 0.76rem;
-      color: var(--text-secondary);
-    }
-
-    .switch {
-      position: relative;
-      width: 52px;
-      height: 28px;
-      flex-shrink: 0;
-    }
-
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      inset: 0;
-      background: #273244;
-      border: 1px solid var(--border-strong);
-      border-radius: 999px;
-      transition: 0.22s ease;
-    }
-
-    .slider::before {
-      position: absolute;
-      content: "";
-      height: 20px;
-      width: 20px;
-      left: 3px;
-      top: 3px;
-      background: #dce5f2;
-      border-radius: 50%;
-      transition: 0.22s ease;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
-    }
-
-    .switch input:checked + .slider {
-      background: var(--emerald);
-      border-color: var(--emerald);
-    }
-
-    .switch input:checked + .slider::before {
-      transform: translateX(24px);
-      background: #ffffff;
-    }
-
-    /* Buttons */
-    .btn-grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-elevated);
-      color: var(--text-primary);
-      font-family: inherit;
-      font-size: 0.84rem;
-      font-weight: 600;
-      padding: 10px 14px;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      transition: all 0.18s ease;
-      white-space: nowrap;
-    }
-
-    .btn:hover:not(:disabled) {
-      background: #202b3c;
-      border-color: #465b78;
-    }
-
-    .btn:disabled {
-      opacity: 0.48;
-      cursor: not-allowed;
-    }
-
-    .btn-sm {
-      padding: 6px 10px;
-      font-size: 0.76rem;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #04121b;
-    }
-    .btn-primary:hover:not(:disabled) {
-      background: #22b8f5;
-      border-color: #22b8f5;
-    }
-
-    .btn-emerald {
-      background: rgba(16, 185, 129, 0.18);
-      border-color: rgba(16, 185, 129, 0.5);
-      color: #6ee7b7;
-    }
-    .btn-emerald:hover:not(:disabled) {
-      background: rgba(16, 185, 129, 0.28);
-      color: #a7f3d0;
-    }
-
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.14);
-      border-color: rgba(239, 68, 68, 0.42);
-      color: #fca5a5;
-    }
-    .btn-danger:hover:not(:disabled) {
-      background: rgba(239, 68, 68, 0.24);
-    }
-
-    .btn-amber {
-      background: rgba(245, 158, 11, 0.15);
-      border-color: rgba(245, 158, 11, 0.45);
-      color: #fcd34d;
-    }
-    .btn-amber:hover:not(:disabled) {
-      background: rgba(245, 158, 11, 0.24);
-    }
-
-    /* Tabs */
-    .tabs-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      padding: 8px 10px;
-      background: var(--bg-elevated);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .tab-btn {
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text-secondary);
-      font-family: inherit;
-      font-size: 0.82rem;
-      font-weight: 600;
-      padding: 9px 13px;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      transition: all 0.18s ease;
-    }
-
-    .tab-btn:hover {
-      color: var(--text-primary);
-      background: rgba(255, 255, 255, 0.04);
-    }
-
-    .tab-btn.active {
-      background: var(--accent-soft);
-      border-color: rgba(0, 168, 232, 0.35);
-      color: #56ccf2;
-    }
-
-    .tab-panel {
-      display: none;
-      padding: 18px;
-    }
-
-    .tab-panel.active {
-      display: block;
-    }
-
-    /* Forms */
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-    }
-
-    @media (max-width: 680px) {
-      .form-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .field.full {
-      grid-column: 1 / -1;
-    }
-
-    .field label {
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--text-secondary);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .field-hint {
-      font-size: 0.74rem;
-      color: var(--text-muted);
-    }
-
-    .field-error {
-      font-size: 0.75rem;
-      color: #f87171;
-    }
-
-    input[type="text"],
-    textarea,
-    select {
-      width: 100%;
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      color: var(--text-primary);
-      font-family: var(--font-mono);
-      font-size: 0.82rem;
-      padding: 10px 12px;
-      outline: none;
-      transition: border-color 0.18s ease, box-shadow 0.18s ease;
-    }
-
-    input[type="text"]:focus,
-    textarea:focus,
-    select:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(0, 168, 232, 0.15);
-    }
-
-    textarea {
-      resize: vertical;
-      min-height: 76px;
-    }
-
-    .radio-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      align-items: center;
-    }
-
-    .radio-label, .checkbox-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.83rem;
-      color: var(--text-primary);
-      cursor: pointer;
-    }
-
-    .divider {
-      height: 1px;
-      background: var(--border);
-      margin: 16px 0;
-    }
-
-    /* Info Box */
-    .device-info-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      padding: 12px;
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-    }
-
-    @media (max-width: 600px) {
-      .device-info-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .info-kv span {
-      display: block;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      margin-bottom: 2px;
-    }
-
-    .info-kv code {
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      color: var(--text-primary);
-      word-break: break-all;
-    }
-
-    /* GATT Tree */
-    .gatt-tree {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin-top: 12px;
-    }
-
-    .gatt-service {
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      background: var(--bg-input);
-      overflow: hidden;
-    }
-
-    .gatt-service-head {
-      padding: 10px 14px;
-      background: rgba(255, 255, 255, 0.03);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-    }
-
-    .gatt-char {
-      padding: 10px 14px;
-      border-bottom: 1px solid rgba(37, 48, 65, 0.6);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .gatt-char:last-child {
-      border-bottom: none;
-    }
-
-    .gatt-char-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .uuid-text {
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      color: #cfe4fa;
-      word-break: break-all;
-    }
-
-    .badge-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-
-    .prop-badge {
-      font-family: var(--font-mono);
-      font-size: 0.66rem;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: #1c2635;
-      color: var(--text-secondary);
-      border: 1px solid var(--border);
-    }
-
-    .prop-badge.write { color: #38bdf8; border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.1); }
-    .prop-badge.notify { color: #34d399; border-color: rgba(52, 211, 153, 0.35); background: rgba(52, 211, 153, 0.1); }
-    .prop-badge.read { color: #fbbf24; border-color: rgba(251, 191, 36, 0.35); background: rgba(251, 191, 36, 0.1); }
-
-    .gatt-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    /* Terminal Log */
-    .log-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .terminal {
-      background: #070a0f;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      height: 360px;
-      overflow-y: auto;
-      padding: 10px;
-      font-family: var(--font-mono);
-      font-size: 0.77rem;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .log-row {
-      display: grid;
-      grid-template-columns: 74px 52px minmax(0, 1fr);
-      gap: 8px;
-      padding: 6px 8px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.02);
-      border: 1px solid rgba(255, 255, 255, 0.03);
-      align-items: start;
-      word-break: break-word;
-    }
-
-    @media (max-width: 600px) {
-      .log-row {
-        grid-template-columns: 64px 48px minmax(0, 1fr);
-      }
-    }
-
-    .log-time {
-      color: var(--text-muted);
-    }
-
-    .log-badge {
-      font-size: 0.68rem;
-      font-weight: 700;
-      text-align: center;
-      padding: 1px 5px;
-      border-radius: 4px;
-    }
-    .log-badge.TX { background: rgba(0, 168, 232, 0.16); color: #38bdf8; }
-    .log-badge.RX { background: rgba(16, 185, 129, 0.16); color: #34d399; }
-    .log-badge.SYS { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
-    .log-badge.DEMO { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
-    .log-badge.ERR { background: rgba(239, 68, 68, 0.18); color: #f87171; }
-
-    .log-hex {
-      color: #e2e8f0;
-    }
-    .log-ascii {
-      color: #7c93b0;
-      margin-left: 8px;
-    }
-
-    /* Guide */
-    .guide-list {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .guide-step {
-      padding: 14px 16px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border);
-      background: var(--bg-input);
-    }
-
-    .guide-step h3 {
-      font-size: 0.92rem;
-      color: var(--text-primary);
-      margin-bottom: 6px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .step-num {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-size: 0.78rem;
-      font-weight: 700;
-      display: inline-grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-
-    .guide-step p, .guide-step li {
-      font-size: 0.84rem;
-      color: var(--text-secondary);
-      line-height: 1.55;
-    }
-
-    .guide-step ul {
-      padding-left: 18px;
-      margin-top: 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .inline-code {
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: #1b2433;
-      color: #7dd3fc;
-      border: 1px solid var(--border);
-    }
-
-    /* Toast */
-    .toast-wrap {
-      position: fixed;
-      right: 16px;
-      bottom: 16px;
-      z-index: 1000;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      max-width: min(380px, calc(100vw - 32px));
-    }
-
-    .toast {
-      padding: 11px 14px;
-      border-radius: var(--radius-md);
-      background: #161f2c;
-      border: 1px solid var(--border-strong);
-      color: var(--text-primary);
-      font-size: 0.82rem;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      animation: slideIn 0.2s ease;
-    }
-
-    .toast.success { border-color: rgba(16, 185, 129, 0.5); }
-    .toast.warn { border-color: rgba(245, 158, 11, 0.5); }
-    .toast.error { border-color: rgba(239, 68, 68, 0.55); }
-
-    @keyframes slideIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .empty-state {
-      padding: 20px;
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 0.83rem;
-      border: 1px dashed var(--border);
-      border-radius: var(--radius-md);
-    }
-
-    .flex-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .footer-note {
-      text-align: center;
-      font-size: 0.76rem;
-      color: var(--text-muted);
-      padding: 6px 0 12px;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Chặn mọi kết nối mạng: trang chỉ giao tiếp trực tiếp với thiết bị qua Web Bluetooth. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Anker Prime FF09 — Hỗ trợ GIF, Xuất dữ liệu A2687 &amp; A110A</title>
+<style>
+:root { color-scheme: light dark; --bg:#f3f5f6; --card:#fff; --ink:#172126; --muted:#5b6970; --line:#d5dcdf; --accent:#00718f; --on-accent:#fff; --ok:#1b7a43; --bad:#b3261e; --warn:#8a5a00; --chip:#e9f1f4; --diff:#fff3cd; }
+@media (prefers-color-scheme: dark) { :root { --bg:#11171a; --card:#1a2226; --ink:#e8eef0; --muted:#9dabb1; --line:#334046; --accent:#5cc5e0; --on-accent:#06242d; --ok:#6fd39a; --bad:#ff9a92; --warn:#f0bf62; --chip:#223036; --diff:#3b3117; } }
+* { box-sizing: border-box; }
+[hidden] { display:none !important; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Segoe UI",system-ui,sans-serif; }
+main { max-width:980px; margin:0 auto; padding:24px 16px 56px; display:grid; gap:16px; }
+h1 { font-size:24px; line-height:1.25; margin:0 0 4px; }
+h2 { font-size:17px; margin:0 0 10px; }
+h3 { font-size:15px; margin:14px 0 6px; }
+p { margin:0 0 10px; }
+.muted { color:var(--muted); }
+.small { font-size:13px; }
+section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+.grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-top:12px; }
+.stat { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+.stat .k { font-size:12px; color:var(--muted); }
+.stat .v { font-weight:700; font-size:15px; word-break:break-word; }
+.row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.col { display:grid; gap:8px; }
+label.inline { display:inline-flex; gap:6px; align-items:center; font-size:14px; margin:0; cursor:pointer; }
+label.field { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; }
+select, input[type=text], input[type=number] { font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:7px 10px; }
+select { cursor:pointer; }
+input[type=range] { width:100%; accent-color:var(--accent); }
+button, .file { display:inline-block; font:inherit; font-weight:600; font-size:14px; padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; position:relative; }
+button.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+button.danger { border-color:var(--bad); color:var(--bad); }
+button:disabled { opacity:.45; cursor:not-allowed; }
+button:focus-visible, .file:focus-within, summary:focus-visible, select:focus-visible, input:focus-visible, #screen:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+.file input { position:absolute; opacity:0; width:1px; height:1px; inset:0; }
+.msg { margin:10px 0 0; font-size:14px; }
+.msg:empty { display:none; }
+.ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+.banner { background:var(--diff); border:1px solid var(--warn); border-radius:8px; padding:10px 12px; font-size:13px; margin-top:10px; }
+.panel { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:12px; display:grid; gap:8px; }
+.table-wrap { overflow-x:auto; margin-top:10px; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th, td { text-align:left; border-bottom:1px solid var(--line); padding:7px 8px; vertical-align:top; }
+th { color:var(--muted); font-weight:600; background:var(--bg); position:sticky; top:0; }
+code, pre { font-family:Consolas,"Cascadia Mono",ui-monospace,monospace; }
+td code { word-break:break-all; font-size:12px; }
+.changed { background:var(--diff); font-weight:600; }
+pre { font-size:12px; line-height:1.45; max-height:300px; overflow:auto; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:10px; margin:10px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.tlv-row { display:grid; grid-template-columns:86px minmax(0,1fr) auto; gap:8px; align-items:center; }
+#screen { display:block; width:220px; max-width:100%; height:auto; aspect-ratio:1; margin:0 auto 10px; border-radius:20px; background:#000; touch-action:none; cursor:grab; }
+#screen:active { cursor:grabbing; }
+progress { width:100%; height:10px; margin-top:10px; accent-color:var(--accent); }
+summary { font-weight:700; cursor:pointer; }
+footer { font-size:13px; color:var(--muted); }
+footer a { color:var(--accent); }
+@media (max-width:720px) { .grid2 { grid-template-columns:minmax(0,1fr); } .tlv-row { grid-template-columns:70px minmax(0,1fr) auto; } }
+</style>
 </head>
 <body>
-  <div class="container">
-    <!-- Header -->
-    <header class="header">
-      <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9"></circle>
-            <polyline points="12 7 12 12 15 15"></polyline>
-          </svg>
+<main>
+  <header>
+    <h1>Anker Prime FF09 — GIF, A2687 &amp; A110A</h1>
+    <p class="muted">Kết nối trực tiếp qua Web Bluetooth: đọc <code>0x0200</code>, <code>0x020A</code> (A2687), so sánh A/B theo từng bit, xuất JSON/CSV, xem trước &amp; chọn khung hình <strong>GIF</strong> hoặc thử gửi tệp <strong>GIF thô</strong> lên A110A.</p>
+  </header>
+
+  <!-- 1. KẾT NỐI & THÔNG TIN THIẾT BỊ -->
+  <section>
+    <h2>1. Kết nối thiết bị &amp; chọn chế độ</h2>
+    <p class="muted small">Đóng hẳn app Anker trên điện thoại trước khi kết nối. Nếu màn hình chờ ghép nối, bấm nút trên thiết bị một lần để cho phép.</p>
+    <div class="row" style="margin-bottom:10px">
+      <button id="connect" class="primary">Kết nối</button>
+      <button id="connectAll">Hiện mọi thiết bị</button>
+      <label class="inline" style="margin-left:auto">
+        <span>Chế độ:</span>
+        <select id="mode">
+          <option value="auto">Tự nhận diện (khuyên dùng)</option>
+          <option value="A2687">A2687 — Sạc 160W</option>
+          <option value="A110A">A110A — Pin dự phòng</option>
+          <option value="generic">Khác (chỉ đọc)</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <label class="inline"><input id="redact" type="checkbox" checked> Ẩn chuỗi văn bản (seri/địa chỉ/ID) khi hiển thị &amp; xuất tệp</label>
+    </div>
+    <p id="connMsg" class="msg" role="status"></p>
+    <div class="stats">
+      <div class="stat"><div class="k">Chế độ đang áp dụng</div><div id="stMode" class="v">Chưa kết nối</div></div>
+      <div class="stat"><div class="k">Tên thiết bị BLE</div><div id="stName" class="v">—</div></div>
+      <div class="stat"><div class="k">Phiên bản từ 0x0029</div><div id="stFw" class="v">—</div></div>
+      <div class="stat"><div class="k">Pin / Trạng thái 0x0300</div><div id="stBat" class="v">—</div></div>
+    </div>
+    <div id="modeBanner" class="banner" hidden></div>
+  </section>
+
+  <!-- 2. ĐỌC DỮ LIỆU & XUẤT TỆP -->
+  <section>
+    <h2>2. Đọc dữ liệu trực tiếp &amp; xuất tệp (A2687 / A110A)</h2>
+    <div class="row">
+      <button id="read0200" class="primary" disabled>Đọc 0x0200</button>
+      <button id="read020a" disabled>Thử đọc 0x020A (chỉ A2687)</button>
+      <label class="inline"><input id="poll0200" type="checkbox" checked> Tự đọc 0x0200 mỗi 10 giây</label>
+      <label class="inline"><input id="poll020a" type="checkbox" disabled> Tự đọc 0x020A mỗi 10 giây</label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="exportJson" disabled>Tải JSON đầy đủ</button>
+      <button id="copyJson" disabled>Chép JSON</button>
+      <button id="exportCsv" disabled>Tải CSV sự kiện</button>
+      <button id="clearEvents">Xóa bộ đệm sự kiện</button>
+    </div>
+    <p id="readMsg" class="msg" role="status"></p>
+    <p class="muted small" style="margin-top:8px">Ghi chú: Theo các dự án cộng đồng, <code>0x020A</code> chỉ dành cho sạc như A2687, còn A110A dùng <code>0x0200</code>. Phiên bản <code>0x0029</code> trên A2687 thường là phiên bản BLE, có thể khác số firmware chính trong app Anker.</p>
+
+    <h3>Bảng bản tin mới nhất theo mã lệnh (<span id="cmdCount">0</span>)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Lệnh</th><th>Lần cuối</th><th>Số gói</th><th>Tag vừa đổi</th><th>Trạng thái &amp; TLV (đã lọc theo tùy chọn ẩn chuỗi)</th></tr>
+        </thead>
+        <tbody id="liveRows"><tr><td colspan="5" class="muted">Chưa nhận gói tin FF09 nào.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. SO SÁNH A/B THEO TỪNG BIT -->
+  <section>
+    <h2>3. So sánh trạng thái A/B (0x0200 &amp; 0x020A)</h2>
+    <p class="muted small">Lưu <strong>A</strong> trước khi đổi tùy chọn → ngắt kết nối, đổi đúng 1 tùy chọn trong app Anker, đóng hẳn app → kết nối lại, đọc <code>0x0200</code> (và <code>0x020A</code> nếu là A2687) → lưu <strong>B</strong>.</p>
+    <div class="grid2">
+      <div class="stat">
+        <div class="k">Bản A (Trước)</div>
+        <div id="snapAInfo" class="v small" style="margin:4px 0 8px">Chưa lưu</div>
+        <div class="row">
+          <button id="saveA" disabled>Lưu bản A</button>
+          <button id="clearA">Xóa A</button>
+        </div>
+      </div>
+      <div class="stat">
+        <div class="k">Bản B (Sau)</div>
+        <div id="snapBInfo" class="v small" style="margin:4px 0 8px">Chưa lưu</div>
+        <div class="row">
+          <button id="saveB" disabled>Lưu bản B</button>
+          <button id="clearB">Xóa B</button>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="copyAb" disabled>Chép báo cáo A/B</button>
+      <button id="downloadAb" disabled>Tải báo cáo A/B (.txt)</button>
+    </div>
+    <pre id="abReport">Chưa có đủ bản A và bản B để so sánh.</pre>
+  </section>
+
+  <!-- 4. NHẬT KÝ KỸ THUẬT -->
+  <section>
+    <details open>
+      <summary>4. Nhật ký kỹ thuật (<span id="logCount">0</span> dòng)</summary>
+      <div class="row" style="margin-top:10px">
+        <button id="copyLog">Chép nhật ký</button>
+        <button id="clearLog">Xóa nhật ký</button>
+      </div>
+      <pre id="log"></pre>
+    </details>
+  </section>
+
+  <!-- 5. GỬI LỆNH FF09 THỦ CÔNG -->
+  <section>
+    <details>
+      <summary>5. Gửi lệnh FF09 thủ công (nâng cao)</summary>
+      <p class="muted small" style="margin-top:8px">Chỉ dùng khi đã hiểu rõ lệnh. Hệ thống bật cảnh báo nếu gửi nhầm lệnh màn hình A110A (<code>0207</code>) sang A2687 hoặc lệnh A2687 (<code>020A</code>/<code>021F</code>) sang A110A.</p>
+      <div class="row" style="margin:8px 0">
+        <div>
+          <label class="field" for="mGroup">Group (hex)</label>
+          <input id="mGroup" type="text" value="0f" style="width:76px">
         </div>
         <div>
-          <h1>Anker Prime A110A — Điều khiển Đồng hồ</h1>
-          <p>Giao diện Web Bluetooth (BLE) &amp; Mô phỏng</p>
+          <label class="field" for="mCmd">Cmd (hex)</label>
+          <input id="mCmd" type="text" value="0200" style="width:96px">
         </div>
+        <label class="inline" style="margin-top:18px"><input id="mAddFe" type="checkbox" checked> Tự thêm tag <code>fe</code> (thời gian hiện tại)</label>
       </div>
-
-      <div class="header-controls">
-        <div class="segmented" role="tablist" aria-label="Chế độ hoạt động">
-          <button type="button" class="seg-btn active" id="modeDemoBtn" data-mode="demo" role="tab" aria-selected="true">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-            Mô phỏng (Demo)
-          </button>
-          <button type="button" class="seg-btn" id="modeBleBtn" data-mode="ble" role="tab" aria-selected="false">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline></svg>
-            Bluetooth thật (Web BLE)
-          </button>
-        </div>
-
-        <div id="statusBadge" class="status-badge demo" title="Trạng thái kết nối">
-          <span class="status-dot"></span>
-          <span id="statusText">Đang mô phỏng</span>
-        </div>
+      <div class="small muted" style="margin-bottom:4px">Các cặp TLV (ô trái: Tag 1 byte hex, ô phải: Value hex viết liền):</div>
+      <div id="tlvList" class="col"></div>
+      <div class="row" style="margin-top:10px">
+        <button id="addTlv">+ Thêm cặp TLV</button>
+        <button id="sendManual" class="primary" disabled>Gửi lệnh FF09</button>
       </div>
-    </header>
+      <p id="manualMsg" class="msg" role="status"></p>
+    </details>
+  </section>
 
-    <!-- Honesty Notice -->
-    <div class="notice-bar info" role="note">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-      <div>
-        <strong>Lưu ý minh bạch kỹ thuật:</strong> Các mã <span class="inline-code">BLE GATT UUID</span> và gói tin Hex bật/tắt đồng hồ của <strong>Anker Prime A110A</strong> không được điền sẵn vì chưa được xác thực tại đây. Bạn có thể tự nhập/khám phá bằng <strong>Kết nối &amp; GATT</strong>, ứng dụng <em>nRF Connect</em> hoặc bắt gói tin Bluetooth — hoặc trải nghiệm giao diện ngay ở chế độ <strong>Mô phỏng (Demo)</strong>.
-      </div>
-    </div>
-
-    <!-- Browser / Security Support Banner -->
-    <div id="bleSupportBanner" class="notice-bar danger hidden" role="alert">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-      <div id="bleSupportText"></div>
-    </div>
-
-    <!-- Main Dashboard -->
-    <main class="main-grid">
-      <!-- Left Column -->
-      <section class="stack">
-        <!-- Device Display Preview -->
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="3"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-              Màn hình Anker Prime A110A
-            </div>
-            <span id="screenModeTag" style="font-size:0.74rem;color:var(--amber);font-weight:600;">DEMO</span>
+  <!-- 6. CÔNG CỤ ẢNH & GIF CHO A110A -->
+  <section>
+    <details open>
+      <summary>6. Công cụ Ảnh &amp; GIF cho A110A (bị khóa khi không phải A110A)</summary>
+      <p class="muted small" style="margin-top:8px">Mở được cả ảnh tĩnh lẫn <strong>GIF động</strong> (tách toàn bộ khung hình ngay trong Chrome/Edge). Giao thức <code>0x0207</code> / <code>0x0220</code> / <code>0x0221</code> chỉ chạy trên <strong>A110A</strong> (bị khóa ở chế độ A2687 vì A2687 dùng <code>0x021F</code>).</p>
+      <div class="grid2" style="margin-top:10px">
+        <div>
+          <canvas id="screen" width="240" height="240" tabindex="0" aria-label="Xem trước ảnh hoặc GIF 240 x 240"></canvas>
+          <label class="field" for="zoom">Phóng to</label>
+          <input id="zoom" type="range" min="1" max="4" step="0.01" value="1" disabled>
+          <div class="row" style="margin-top:8px">
+            <label class="file">Mở ảnh / GIF<input id="file" type="file" accept="image/gif,image/*"></label>
+            <button id="clearImg" disabled>Bỏ tệp</button>
           </div>
-          <div class="card-body">
-            <div class="device-stage">
-              <div class="device-bezel" aria-label="Mô phỏng màn hình Anker Prime A110A">
-                <div id="deviceScreen" class="device-screen clock-on">
-                  <div class="screen-top">
-                    <span id="screenConnLabel">BLE • SIM</span>
-                    <span id="screenClockPill" class="screen-pill on">CLOCK ON</span>
-                  </div>
-
-                  <div id="screenOnContent" class="screen-center">
-                    <div id="digitalTime" class="digital-time">00:00</div>
-                    <div id="digitalSec" class="digital-sec">:00</div>
-                    <div id="digitalDate" class="digital-date">Thứ Tư, 23/12/2026</div>
-                  </div>
-
-                  <div id="screenOffContent" class="screen-center hidden">
-                    <div id="standbyIconWrap" class="standby-box">
-                      <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                        <circle cx="12" cy="12" r="9"></circle>
-                        <line x1="4" y1="4" x2="20" y2="20"></line>
-                      </svg>
-                      <div class="standby-label">Màn hình đồng hồ: TẮT</div>
-                    </div>
-                    <div id="standbyPureText" class="standby-pure hidden">Standby</div>
-                  </div>
-
-                  <div class="screen-bottom">
-                    <span class="model-tag">A110A</span>
-                    <span id="screenPowerText">Chế độ chờ</span>
-                  </div>
-                </div>
-              </div>
-
-              <div id="stateCaption" class="state-caption sim">Trạng thái mô phỏng</div>
-
-              <label class="standby-pref">
-                <input type="checkbox" id="pureStandbyToggle" />
-                Xem trước màn hình chờ tối giản khi tắt
-              </label>
-            </div>
-          </div>
+          <p id="imgMsg" class="msg muted">Chọn ảnh hoặc tệp .gif. Kéo ảnh hoặc dùng phím mũi tên để canh khung.</p>
         </div>
 
-        <!-- Primary Controls -->
-        <div class="card">
-          <div class="card-header">
-            <div class="card-title">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
-              Điều khiển nhanh
+        <div class="col" style="align-content:start">
+          <!-- Điều khiển riêng khi mở tệp GIF -->
+          <div id="gifPanel" class="panel" hidden>
+            <div class="small" style="font-weight:700">Điều khiển GIF</div>
+            <div id="gifMeta" class="small muted"></div>
+            <div class="row">
+              <button id="gifPlay" type="button" disabled>Phát xem trước</button>
+              <span id="gifFrameInfo" class="small muted"></span>
             </div>
-          </div>
-          <div class="card-body stack" style="gap:12px;">
-            <div class="toggle-row">
-              <div>
-                <strong>Hiển thị đồng hồ</strong>
-                <span id="toggleSubtext">Đang bật (mô phỏng)</span>
-              </div>
-              <label class="switch" aria-label="Bật hoặc tắt hiển thị đồng hồ">
-                <input type="checkbox" id="clockToggleSwitch" checked />
-                <span class="slider"></span>
-              </label>
-            </div>
-
-            <div class="btn-grid-2">
-              <button type="button" class="btn btn-emerald" id="btnClockOn">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
-                Bật đồng hồ
-              </button>
-              <button type="button" class="btn btn-danger" id="btnClockOff">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"></circle><line x1="4.5" y1="4.5" x2="19.5" y2="19.5"></line></svg>
-                Tắt đồng hồ
-              </button>
-            </div>
-
-            <div class="btn-grid-2">
-              <button type="button" class="btn" id="btnQueryStatus">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-                Đọc trạng thái
-              </button>
-              <button type="button" class="btn" id="btnSendHandshake">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
-                Gửi Handshake
-              </button>
-            </div>
-
-            <div id="quickBleRow" class="hidden">
-              <div class="divider" style="margin:4px 0 12px;"></div>
-              <div class="btn-grid-2">
-                <button type="button" class="btn btn-primary" id="quickConnectBtn">Kết nối BLE</button>
-                <button type="button" class="btn" id="quickDisconnectBtn" disabled>Ngắt kết nối</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Right Column: Tabbed Panel -->
-      <section class="card">
-        <nav class="tabs-bar" role="tablist" aria-label="Bảng cấu hình và công cụ">
-          <button type="button" class="tab-btn active" data-tab="gatt" role="tab" aria-selected="true">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline></svg>
-            Kết nối &amp; GATT
-          </button>
-          <button type="button" class="tab-btn" data-tab="config" role="tab" aria-selected="false">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-            Cấu hình giao thức
-          </button>
-          <button type="button" class="tab-btn" data-tab="log" role="tab" aria-selected="false">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
-            Nhật ký gói tin
-          </button>
-          <button type="button" class="tab-btn" data-tab="guide" role="tab" aria-selected="false">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
-            Hướng dẫn
-          </button>
-        </nav>
-
-        <!-- TAB 1: GATT Explorer -->
-        <div id="tab-gatt" class="tab-panel active" role="tabpanel">
-          <div class="stack">
-            <div class="field">
-              <label>Bộ lọc thiết bị khi quét Bluetooth</label>
-              <div class="radio-row">
-                <label class="radio-label">
-                  <input type="radio" name="scanFilterMode" value="prefix" checked />
-                  Lọc theo tiền tố tên
-                </label>
-                <label class="radio-label">
-                  <input type="radio" name="scanFilterMode" value="all" />
-                  Quét tất cả thiết bị (<span class="inline-code">acceptAllDevices</span>)
-                </label>
-              </div>
-              <input type="text" id="namePrefixInput" value="Anker" placeholder="Ví dụ: Anker hoặc A110A" />
-              <span class="field-hint">Mặc định <span class="inline-code">Anker</span>. Nếu không thấy thiết bị trong hộp thoại trình duyệt, hãy chuyển sang "Quét tất cả thiết bị".</span>
-            </div>
-
-            <div class="field">
-              <label for="optionalServicesInput">
-                Optional Services UUID
-                <span style="font-weight:400;color:var(--text-muted);font-size:0.74rem;">(phân cách bằng dấu phẩy hoặc xuống dòng)</span>
-              </label>
-              <textarea id="optionalServicesInput" placeholder="Để trống nếu chưa biết. Ví dụ định dạng (placeholder):&#10;0000xxxx-0000-1000-8000-00805f9b34fb&#10;hoặc UUID 16-bit: 0x00ff"></textarea>
-              <span id="optionalServicesError" class="field-error hidden"></span>
-              <span class="field-hint">Web Bluetooth bắt buộc khai báo trước các Custom Service UUID ở đây thì sau khi kết nối mới duyệt/giao tiếp được trong GATT Explorer.</span>
-            </div>
-
-            <div class="flex-row">
-              <button type="button" class="btn btn-primary" id="btnConnectBle">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline></svg>
-                Kết nối thiết bị BLE
-              </button>
-              <button type="button" class="btn" id="btnDisconnectBle" disabled>Ngắt kết nối</button>
-              <button type="button" class="btn" id="btnRescanGatt" disabled>Quét lại GATT</button>
-            </div>
-
-            <div class="device-info-grid">
-              <div class="info-kv">
-                <span>Tên thiết bị (Device Name)</span>
-                <code id="deviceNameOut">—</code>
-              </div>
-              <div class="info-kv">
-                <span>Mã định danh (Device ID)</span>
-                <code id="deviceIdOut">—</code>
-              </div>
-            </div>
-
             <div>
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-                <strong style="font-size:0.86rem;">Cây dịch vụ &amp; đặc tính (GATT Explorer)</strong>
-                <span id="gattCountLabel" style="font-size:0.75rem;color:var(--text-muted);">Chưa có dữ liệu</span>
+              <label class="field" for="gifFrame">Chọn khung hình muốn gửi JPEG</label>
+              <input id="gifFrame" type="range" min="0" max="0" step="1" value="0" disabled>
+            </div>
+            <hr style="border:0;border-top:1px solid var(--line);margin:4px 0;width:100%">
+            <div class="small" style="font-weight:700">Dò thử gửi nguyên tệp GIF thô (chưa xác nhận)</div>
+            <div class="small muted">Firmware A110A <code>v0.0.5.2</code> chưa được xác nhận hỗ trợ phát GIF động. Nên thử bằng tệp GIF nhỏ (<strong>240×240, dưới ~25 KB</strong>). Nếu màn hình trống hoặc lỗi, bấm <strong>Về đồng hồ gốc</strong>.</div>
+            <div class="row">
+              <div>
+                <label class="field" for="gifStyle">Kiểu 0x0207 (a3)</label>
+                <select id="gifStyle">
+                  <option value="2">02 — Ảnh nền (mặc định)</option>
+                  <option value="1">01 — Dò thử</option>
+                  <option value="3">03 — Dò thử</option>
+                </select>
               </div>
-              <div id="gattTree" class="gatt-tree">
-                <div class="empty-state">
-                  Hãy chuyển sang chế độ <strong>Bluetooth thật (Web BLE)</strong>, nhập các Service UUID cần truy cập vào ô <em>Optional Services</em> (nếu thiết bị dùng dịch vụ tùy chỉnh), rồi bấm <strong>Kết nối thiết bị BLE</strong> để liệt kê Services &amp; Characteristics.
-                </div>
+              <div>
+                <label class="field" for="gifType">Loại tệp 0x0220 (a2)</label>
+                <select id="gifType">
+                  <option value="0">00 — Mặc định (JPEG)</option>
+                  <option value="1">01 — Dò thử</option>
+                  <option value="2">02 — Dò thử</option>
+                </select>
               </div>
             </div>
+            <div class="row">
+              <button id="sendRawGif" class="danger" disabled>Thử gửi GIF thô (0x0207)</button>
+            </div>
           </div>
+
+          <div class="row">
+            <button id="sendImg" class="primary" disabled>Gửi ảnh (0x0207)</button>
+            <button id="blackTest" disabled>Thử nền đen 240×240</button>
+            <button id="resetScreen" disabled>Về đồng hồ gốc</button>
+            <button id="cancelImg" hidden>Dừng</button>
+          </div>
+          <progress id="bar" max="1" value="0" hidden aria-label="Tiến độ gửi dữ liệu"></progress>
+          <p id="sendMsg" class="msg" role="status"></p>
         </div>
+      </div>
+    </details>
+  </section>
 
-        <!-- TAB 2: Protocol Config -->
-        <div id="tab-config" class="tab-panel" role="tabpanel">
-          <div class="form-grid">
-            <div class="field full">
-              <label for="serviceUuidInput">Service UUID</label>
-              <input type="text" id="serviceUuidInput" placeholder="Để trống — ví dụ định dạng: 0000xxxx-0000-1000-8000-00805f9b34fb" />
-            </div>
+  <footer>
+    Khởi nguồn giao thức FF09 / bộ mã hóa JPEG dựa trên mã nguồn công khai của <a href="https://github.com/Pham-Nhut-An" target="_blank" rel="noopener noreferrer">Pham-Nhut-An</a>. Tham khảo tài liệu A2687 công khai từ Hyper-Beast/Anker_Prime_160W_WebBLE, LYJW131/anker-prime-desktop, djui/ankered, silviot/anker-bt-charger-webui và atc1441/Anker_Prime_BLE_hacking. Dự án cá nhân, không thuộc Anker; tự chịu rủi ro khi dùng.
+  </footer>
+</main>
 
-            <div class="field">
-              <label for="writeCharUuidInput">Write Characteristic UUID (TX)</label>
-              <input type="text" id="writeCharUuidInput" placeholder="Ví dụ: 0000xxxx-0000-1000-8000-00805f9b34fb" />
-            </div>
+<script>
+"use strict";
 
-            <div class="field">
-              <label for="notifyCharUuidInput">Notify Characteristic UUID (RX)</label>
-              <input type="text" id="notifyCharUuidInput" placeholder="Ví dụ: 0000xxxx-0000-1000-8000-00805f9b34fb" />
-            </div>
+const $ = (id) => document.getElementById(id);
 
-            <div class="field">
-              <label for="writeModeSelect">Chế độ ghi (Write Mode)</label>
-              <select id="writeModeSelect">
-                <option value="withResponse">Write With Response (writeValueWithResponse)</option>
-                <option value="withoutResponse">Write Without Response (writeValueWithoutResponse)</option>
-              </select>
-              <span class="field-hint">Tự động fallback sang <span class="inline-code">writeValue()</span> trên trình duyệt cũ nếu cần.</span>
-            </div>
+// ---------- Tiện ích byte & TLV ----------
+const unhex = (s) => {
+  const clean = (s || "").replace(/\s+/g, "").toLowerCase();
+  if (!clean) return new Uint8Array(0);
+  if (!/^[0-9a-f]+$/.test(clean) || clean.length % 2 !== 0) throw new Error("Chuỗi hex không hợp lệ: " + s);
+  return Uint8Array.from(clean.match(/../g), (h) => parseInt(h, 16));
+};
+const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+const hexTag = (t) => t.toString(16).padStart(2, "0");
+const cmdName = (c) => c.toString(16).padStart(4, "0");
+const cat = (...p) => {
+  const o = new Uint8Array(p.reduce((n, a) => n + a.length, 0));
+  let i = 0;
+  for (const a of p) { o.set(a, i); i += a.length; }
+  return o;
+};
+const le = (v, n) => Uint8Array.from({ length: n }, (_, i) => Math.floor(v / 2 ** (8 * i)) & 255);
+const now = () => le(Math.floor(Date.now() / 1000), 4);
+const ascii = (s) => new TextEncoder().encode(s);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const typed = (tag, bytes) => cat([tag], bytes);
+const tlv = (items) => cat(...items.map(([t, v]) => cat([t, v.length], v)));
+const xor = (b) => b.reduce((a, x) => a ^ x, 0);
+const tsNow = () => new Date().toLocaleTimeString("vi-VN", { hour12: false });
 
-            <div class="field">
-              <label for="payloadFormatSelect">Định dạng dữ liệu (Payload Format)</label>
-              <select id="payloadFormatSelect">
-                <option value="hex">Hex Bytes (mặc định)</option>
-                <option value="utf8">UTF-8 Text</option>
-              </select>
-              <span class="field-hint">Hex hỗ trợ khoảng trắng, dấu hai chấm <span class="inline-code">:</span>, dấu phẩy <span class="inline-code">,</span> và tiền tố <span class="inline-code">0x</span>.</span>
-            </div>
+function isGifMagic(bytes) {
+  return bytes.length >= 6 &&
+    bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38 &&
+    (bytes[4] === 0x37 || bytes[4] === 0x39) && bytes[5] === 0x61;
+}
+const mediaW = (m) => m.displayWidth || m.codedWidth || m.width || 240;
+const mediaH = (m) => m.displayHeight || m.codedHeight || m.height || 240;
+const closeMedia = (m) => { if (m && typeof m.close === "function") { try { m.close(); } catch {} } };
 
-            <div class="field full">
-              <label for="cmdHandshakeInput">Gói tin Handshake / Init (tùy chọn)</label>
-              <input type="text" id="cmdHandshakeInput" placeholder="Nhập chuỗi Hex thực tế của thiết bị (nếu cần handshake)..." />
-            </div>
+function crc32(b) {
+  let c = 0xffffffff;
+  for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0); }
+  return (c ^ 0xffffffff) >>> 0;
+}
 
-            <div class="field">
-              <label for="cmdClockOnInput">Gói tin Bật đồng hồ (Clock ON)</label>
-              <input type="text" id="cmdClockOnInput" placeholder="Nhập chuỗi Hex thực tế của thiết bị..." />
-            </div>
+function parseTlv(p) {
+  const hasStatus = p.length > 0 && p[0] < 0xa0;
+  const status = hasStatus ? p[0] : null;
+  const entries = [];
+  const map = new Map();
+  let i = hasStatus ? 1 : 0;
+  while (i + 2 <= p.length && i + 2 + p[i + 1] <= p.length) {
+    const tag = p[i], len = p[i + 1], val = p.slice(i + 2, i + 2 + len);
+    entries.push({ tag, len, val });
+    map.set(tag, val);
+    i += 2 + len;
+  }
+  const trailingHex = i < p.length ? hex(p.slice(i)) : "";
+  return { status, entries, map, rawHex: hex(p), trailingHex, hasDuplicates: entries.length !== map.size };
+}
 
-            <div class="field">
-              <label for="cmdClockOffInput">Gói tin Tắt đồng hồ (Clock OFF)</label>
-              <input type="text" id="cmdClockOffInput" placeholder="Nhập chuỗi Hex thực tế của thiết bị..." />
-            </div>
+function looksLikeText(v) {
+  if (v.length <= 5) return false;
+  const isPrintable = (arr) => arr.length > 0 && arr.every((x) => x === 0 || (x > 31 && x < 127)) && arr.some((x) => x >= 48 && x < 127);
+  return isPrintable(v.slice(1)) || isPrintable(v);
+}
 
-            <div class="field full">
-              <label for="cmdQueryInput">Gói tin Đọc trạng thái (Query Status — tùy chọn)</label>
-              <input type="text" id="cmdQueryInput" placeholder="Nhập chuỗi Hex thực tế để hỏi trạng thái đồng hồ..." />
-            </div>
+function formatVal(v, redact = $("redact").checked) {
+  return redact && looksLikeText(v) ? "[chuỗi ẩn " + v.length + "B]" : hex(v);
+}
 
-            <div class="field full">
-              <label class="checkbox-label">
-                <input type="checkbox" id="autoHandshakeToggle" />
-                Tự động gửi gói tin Handshake ngay sau khi kết nối thành công
-              </label>
-            </div>
-          </div>
+function formatTlvText(parsed, redact = $("redact").checked) {
+  const parts = [];
+  if (parsed.status !== null) parts.push("trạng thái " + hex([parsed.status]));
+  for (const e of parsed.entries) parts.push(hexTag(e.tag) + "=" + formatVal(e.val, redact));
+  if (parsed.trailingHex) parts.push("[dư " + (parsed.trailingHex.length / 2) + "B]");
+  if (parsed.hasDuplicates) parts.push("[trùng tag]");
+  return parts.join(" ");
+}
 
-          <div class="divider"></div>
+function bitList(mask) {
+  const bits = [];
+  for (let b = 7; b >= 0; b--) if (mask & (1 << b)) bits.push(b);
+  return bits.length ? "bit " + bits.join(",") : "không";
+}
 
-          <div class="flex-row">
-            <button type="button" class="btn btn-primary" id="btnSaveConfig">Lưu cấu hình</button>
-            <button type="button" class="btn" id="btnExportJson">Xuất JSON</button>
-            <button type="button" class="btn" id="btnImportJson">Nhập JSON</button>
-            <input type="file" id="importJsonFile" accept="application/json,.json" class="hidden" />
-            <button type="button" class="btn btn-danger" id="btnResetConfig">Đặt lại mặc định</button>
-          </div>
-          <p class="field-hint" style="margin-top:10px;">
-            Cấu hình được lưu cục bộ trong trình duyệt (<span class="inline-code">localStorage</span>) để bạn không phải nhập lại ở lần sau.
-          </p>
-        </div>
+function parse0029(p) {
+  const text = new TextDecoder().decode(p).replace(/[^\x20-\x7e]/g, " ");
+  const versions = [...new Set(text.match(/v?\d+\.\d+\.\d+(?:\.\d+)?/g) || [])];
+  const models = [...new Set(text.toUpperCase().match(/\bA(?:2687|110A|110G|2345|1340|25X7)\b/g) || [])];
+  return { versions, models, length: p.length };
+}
 
-        <!-- TAB 3: Live Packet Log -->
-        <div id="tab-log" class="tab-panel" role="tabpanel">
-          <div class="field" style="margin-bottom:14px;">
-            <label for="customPacketInput">Gửi gói tin tùy chỉnh (theo định dạng đang chọn trong Cấu hình)</label>
-            <div class="flex-row" style="align-items:stretch;">
-              <input type="text" id="customPacketInput" placeholder="Ví dụ Hex: AA 55 01 00 hoặc 0xAA, 0x55..." style="flex:1;min-width:200px;" />
-              <button type="button" class="btn btn-primary" id="btnSendCustom">Gửi gói tin tùy chỉnh</button>
-            </div>
-          </div>
+function detectModel(name, info) {
+  const combined = ((name || "") + " " + ((info && info.models) || []).join(" ")).toUpperCase();
+  if (combined.includes("A2687")) return "A2687";
+  if (combined.includes("A110A")) return "A110A";
+  if (combined.includes("A110G")) return "A110G";
+  if (combined.includes("A2345")) return "A2345";
+  return "generic";
+}
 
-          <div class="log-toolbar">
-            <div class="flex-row">
-              <button type="button" class="btn btn-sm" id="btnClearLog">Xóa log</button>
-              <button type="button" class="btn btn-sm" id="btnCopyLog">Sao chép log</button>
-              <button type="button" class="btn btn-sm" id="btnDownloadLog">Tải log (.txt)</button>
-            </div>
-            <label class="checkbox-label" style="font-size:0.78rem;color:var(--text-secondary);">
-              <input type="checkbox" id="autoScrollToggle" checked />
-              Tự cuộn
-            </label>
-          </div>
+function getEffectiveMode() {
+  const sel = $("mode").value;
+  return sel !== "auto" ? sel : detectedModel;
+}
 
-          <div id="logTerminal" class="terminal" aria-live="polite" aria-label="Nhật ký gói tin TX/RX"></div>
-        </div>
+function downloadText(filename, content, mime) {
+  try {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  } catch (e) {
+    log("! Không tải tệp được: " + e.message);
+    return false;
+  }
+}
 
-        <!-- TAB 4: Practical Guide -->
-        <div id="tab-guide" class="tab-panel" role="tabpanel">
-          <div class="guide-list">
-            <div class="guide-step">
-              <h3><span class="step-num">1</span> Yêu cầu môi trường chạy Web Bluetooth</h3>
-              <ul>
-                <li>Sử dụng trình duyệt hỗ trợ Web Bluetooth: <strong>Google Chrome</strong>, <strong>Microsoft Edge</strong> (máy tính) hoặc <strong>Chrome trên Android</strong>.</li>
-                <li>Trang web phải chạy qua <span class="inline-code">https://</span> hoặc <span class="inline-code">http://localhost</span> (ví dụ mở thư mục chứa file và chạy lệnh <span class="inline-code">python -m http.server 8000</span> rồi truy cập <span class="inline-code">http://localhost:8000</span>).</li>
-                <li>Web Bluetooth <strong>không</strong> hoạt động khi mở trực tiếp bằng đường dẫn <span class="inline-code">file://</span> hoặc trên Safari/Firefox.</li>
-              </ul>
-            </div>
+async function copyText(btn, text, origLabel) {
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = "Đã chép";
+  } catch {
+    btn.textContent = "Lỗi chép (hãy tải tệp)";
+  }
+  setTimeout(() => { btn.textContent = origLabel; }, 2000);
+}
 
-            <div class="guide-step">
-              <h3><span class="step-num">2</span> Cách tìm đúng Service UUID, Characteristic UUID &amp; gói tin Bật/Tắt đồng hồ</h3>
-              <ul>
-                <li><strong>Dùng app nRF Connect (Android/iOS):</strong> Kết nối tới Anker Prime A110A để xem danh sách Service UUID và Characteristic UUID có cờ <span class="inline-code">WRITE</span> / <span class="inline-code">NOTIFY</span>.</li>
-                <li><strong>Bắt gói tin Bluetooth (HCI Snoop Log trên Android):</strong> Bật <em>Enable Bluetooth HCI snoop log</em> trong Tùy chọn nhà phát triển, mở app Anker bấm bật/tắt đồng hồ vài lần, sau đó xuất file log và mở bằng <strong>Wireshark</strong> để đối chiếu gói tin Hex.</li>
-                <li><strong>Tài liệu cộng đồng:</strong> Kiểm tra các dự án mã nguồn mở phân tích giao thức Anker Prime (lưu ý đối chiếu đúng model <strong>A110A</strong> và phiên bản firmware).</li>
-              </ul>
-            </div>
+// ---------- Trạng thái toàn cục ----------
+const lines = [];
+let session = null, busy = false, stopImg = false;
+let detectedModel = "generic";
+let deviceName = "";
+let info0029 = null;
+const latestByCmd = new Map();
+const eventLog = [];
+let pollTimer = null;
 
-            <div class="guide-step">
-              <h3><span class="step-num">3</span> Các bước sử dụng trong ứng dụng này</h3>
-              <ul>
-                <li>Chuyển sang tab <strong>Kết nối &amp; GATT</strong> và dán các Service UUID cần dùng vào ô <strong>Optional Services UUID</strong>.</li>
-                <li>Chọn chế độ <strong>Bluetooth thật (Web BLE)</strong> trên thanh tiêu đề rồi bấm <strong>Kết nối thiết bị BLE</strong>.</li>
-                <li>Trong cây GATT Explorer, bấm <strong>Chọn làm Write</strong> cho đặc tính TX và <strong>Chọn làm Notify + Đăng ký</strong> cho đặc tính RX.</li>
-                <li>Sang tab <strong>Cấu hình giao thức</strong>, dán các chuỗi Hex Bật/Tắt đồng hồ (và Handshake nếu có), sau đó bấm <strong>Lưu cấu hình</strong> để dùng lại.</li>
-              </ul>
-            </div>
+function log(s) {
+  lines.push(tsNow() + "  " + s);
+  if (lines.length > 1000) lines.shift();
+  $("log").textContent = lines.join("\n");
+  $("logCount").textContent = String(lines.length);
+}
 
-            <div class="guide-step" style="border-color:rgba(245, 158, 11, 0.35);background:rgba(245, 158, 11, 0.06);">
-              <h3 style="color:#fcd34d;"><span class="step-num" style="background:rgba(245, 158, 11, 0.2);color:#fbbf24;">4</span> Lưu ý về mã hóa, Handshake &amp; Checksum</h3>
-              <p>
-                Một số phiên bản firmware của dòng Anker Prime sử dụng giao thức đóng gói khung (framing) kèm <strong>bộ đếm thứ tự (sequence counter)</strong>, <strong>checksum/CRC</strong>, bước <strong>handshake xác thực</strong> hoặc thậm chí mã hóa. Nếu bạn gửi gói tin tĩnh mà thiết bị không phản hồi, hãy kiểm tra gói tin Init/Handshake và theo dõi phản hồi ở tab <strong>Nhật ký gói tin</strong>.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+function describe(cmd, p) {
+  if (cmd === 0x0029) {
+    const info = parse0029(p);
+    return "model=" + (info.models.join(",") || "?") + " ver=" + (info.versions.join(",") || "?") + " (" + info.length + "B)";
+  }
+  if (cmd === 0x0022 || cmd === 0x0027) return "trạng thái " + hex(p);
+  if (cmd < 0x0100) return p.length + " byte";
+  return formatTlvText(parseTlv(p), $("redact").checked);
+}
 
-    <footer class="footer-note">
-      Anker Prime A110A Web BLE Console • Giao diện không chứa dữ liệu giả mạo về giao thức độc quyền của Anker.
-    </footer>
-  </div>
-
-  <!-- Toast Container -->
-  <div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
-
-  <script>
-    (function () {
-      "use strict";
-
-      const STORAGE_KEY = "anker_prime_a110a_clock_config_v1";
-
-      const DEFAULT_CONFIG = {
-        scanFilterMode: "prefix",
-        namePrefix: "Anker",
-        optionalServices: "",
-        serviceUuid: "",
-        writeCharUuid: "",
-        notifyCharUuid: "",
-        writeMode: "withResponse",
-        payloadFormat: "hex",
-        cmdHandshake: "",
-        cmdClockOn: "",
-        cmdClockOff: "",
-        cmdQuery: "",
-        autoHandshake: false
-      };
-
-      const state = {
-        mode: "demo", // "demo" | "ble"
-        demoClockOn: true,
-        bleClockOn: true,
-        bleClockSource: "tx", // "tx" | "rx"
-        bleStatus: "disconnected", // "disconnected" | "connecting" | "connected" | "error"
-        device: null,
-        server: null,
-        writeChar: null,
-        notifyChar: null,
-        gattServices: [],
-        logs: [],
-        config: { ...DEFAULT_CONFIG }
-      };
-
-      const el = (id) => document.getElementById(id);
-
-      const refs = {
-        modeDemoBtn: el("modeDemoBtn"),
-        modeBleBtn: el("modeBleBtn"),
-        statusBadge: el("statusBadge"),
-        statusText: el("statusText"),
-        bleSupportBanner: el("bleSupportBanner"),
-        bleSupportText: el("bleSupportText"),
-        screenModeTag: el("screenModeTag"),
-        deviceScreen: el("deviceScreen"),
-        screenConnLabel: el("screenConnLabel"),
-        screenClockPill: el("screenClockPill"),
-        screenOnContent: el("screenOnContent"),
-        screenOffContent: el("screenOffContent"),
-        standbyIconWrap: el("standbyIconWrap"),
-        standbyPureText: el("standbyPureText"),
-        digitalTime: el("digitalTime"),
-        digitalSec: el("digitalSec"),
-        digitalDate: el("digitalDate"),
-        screenPowerText: el("screenPowerText"),
-        stateCaption: el("stateCaption"),
-        pureStandbyToggle: el("pureStandbyToggle"),
-        clockToggleSwitch: el("clockToggleSwitch"),
-        toggleSubtext: el("toggleSubtext"),
-        btnClockOn: el("btnClockOn"),
-        btnClockOff: el("btnClockOff"),
-        btnQueryStatus: el("btnQueryStatus"),
-        btnSendHandshake: el("btnSendHandshake"),
-        quickBleRow: el("quickBleRow"),
-        quickConnectBtn: el("quickConnectBtn"),
-        quickDisconnectBtn: el("quickDisconnectBtn"),
-        namePrefixInput: el("namePrefixInput"),
-        optionalServicesInput: el("optionalServicesInput"),
-        optionalServicesError: el("optionalServicesError"),
-        btnConnectBle: el("btnConnectBle"),
-        btnDisconnectBle: el("btnDisconnectBle"),
-        btnRescanGatt: el("btnRescanGatt"),
-        deviceNameOut: el("deviceNameOut"),
-        deviceIdOut: el("deviceIdOut"),
-        gattCountLabel: el("gattCountLabel"),
-        gattTree: el("gattTree"),
-        serviceUuidInput: el("serviceUuidInput"),
-        writeCharUuidInput: el("writeCharUuidInput"),
-        notifyCharUuidInput: el("notifyCharUuidInput"),
-        writeModeSelect: el("writeModeSelect"),
-        payloadFormatSelect: el("payloadFormatSelect"),
-        cmdHandshakeInput: el("cmdHandshakeInput"),
-        cmdClockOnInput: el("cmdClockOnInput"),
-        cmdClockOffInput: el("cmdClockOffInput"),
-        cmdQueryInput: el("cmdQueryInput"),
-        autoHandshakeToggle: el("autoHandshakeToggle"),
-        btnSaveConfig: el("btnSaveConfig"),
-        btnExportJson: el("btnExportJson"),
-        btnImportJson: el("btnImportJson"),
-        importJsonFile: el("importJsonFile"),
-        btnResetConfig: el("btnResetConfig"),
-        customPacketInput: el("customPacketInput"),
-        btnSendCustom: el("btnSendCustom"),
-        btnClearLog: el("btnClearLog"),
-        btnCopyLog: el("btnCopyLog"),
-        btnDownloadLog: el("btnDownloadLog"),
-        autoScrollToggle: el("autoScrollToggle"),
-        logTerminal: el("logTerminal"),
-        toastWrap: el("toastWrap")
-      };
-
-      /* ---------- Utility Helpers ---------- */
-
-      function showToast(message, type = "info") {
-        const div = document.createElement("div");
-        div.className = `toast ${type}`;
-        div.textContent = message;
-        refs.toastWrap.appendChild(div);
-        setTimeout(() => {
-          div.style.opacity = "0";
-          div.style.transition = "opacity 0.25s ease";
-          setTimeout(() => div.remove(), 260);
-        }, 3600);
+function recordPacket(dir, cmd, rawBytes) {
+  if (cmd === 0x0221) return;
+  const t = tsNow();
+  const parsed = cmd >= 0x0100 ? parseTlv(rawBytes) : null;
+  if (dir === "rx" && parsed) {
+    const prev = latestByCmd.get(cmd);
+    const changedTags = [];
+    if (prev && prev.parsed) {
+      const keys = new Set([...prev.parsed.map.keys(), ...parsed.map.keys()]);
+      for (const k of [...keys].sort((a, b) => a - b)) {
+        const a = prev.parsed.map.get(k), b = parsed.map.get(k);
+        if (!a || !b || hex(a) !== hex(b)) changedTags.push(hexTag(k));
       }
+    }
+    latestByCmd.set(cmd, { cmd, cmdHex: cmdName(cmd), time: t, count: (prev ? prev.count : 0) + 1, parsed, changedTags });
+    renderLiveTable();
+  }
+  eventLog.push({
+    iso: new Date().toISOString(),
+    time: t,
+    dir,
+    cmd: cmdName(cmd),
+    bytes: rawBytes.length,
+    status: parsed && parsed.status !== null ? hex([parsed.status]) : null,
+    parsed
+  });
+  if (eventLog.length > 1000) eventLog.shift();
+  refreshExportButtons();
+}
 
-      function nowTimeStr() {
-        const d = new Date();
-        return d.toLocaleTimeString("vi-VN", { hour12: false });
+function renderLiveTable() {
+  const tbody = $("liveRows");
+  tbody.textContent = "";
+  const list = [...latestByCmd.values()].sort((a, b) => a.cmd - b.cmd);
+  $("cmdCount").textContent = String(list.length);
+  if (!list.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 5; td.className = "muted"; td.textContent = "Chưa nhận gói tin FF09 nào.";
+    tr.appendChild(td); tbody.appendChild(tr);
+    return;
+  }
+  const redact = $("redact").checked;
+  for (const row of list) {
+    const tr = document.createElement("tr");
+    const c1 = document.createElement("td"), k1 = document.createElement("code");
+    k1.textContent = "0x" + row.cmdHex; c1.appendChild(k1);
+    const c2 = document.createElement("td"); c2.textContent = row.time;
+    const c3 = document.createElement("td"); c3.textContent = String(row.count);
+    const c4 = document.createElement("td");
+    if (row.changedTags.length) {
+      c4.className = "changed";
+      c4.textContent = row.changedTags.join(", ");
+    } else {
+      c4.className = "muted";
+      c4.textContent = row.count > 1 ? "không đổi" : "lần đầu";
+    }
+    const c5 = document.createElement("td"), k5 = document.createElement("code");
+    k5.textContent = formatTlvText(row.parsed, redact) || "(rỗng)";
+    c5.appendChild(k5);
+    tr.append(c1, c2, c3, c4, c5);
+    tbody.appendChild(tr);
+  }
+}
+
+// ---------- Phiên Bluetooth FF09 ----------
+const SVC = "8c850001-0302-41c5-b46e-cf057c562025";
+const CH_WRITE = "8c850002-0302-41c5-b46e-cf057c562025";
+const CH_NOTIFY = "8c850003-0302-41c5-b46e-cf057c562025";
+const ADV = "0000ff09-0000-1000-8000-00805f9b34fb";
+const AAD = unhex("3322110077665544bbaa9988ffeeddcc");
+const KEY0 = unhex("b8ff7422955d4eb6d554a2c470280559");
+const IV0 = unhex("6ba3e3f2f3a60f2971ce5d1f");
+
+class Session {
+  constructor(device) {
+    this.device = device;
+    this.waiters = new Map();
+    this.frags = new Map();
+    this.rx = Promise.resolve();
+    this.tx = Promise.resolve();
+    this.mtu = 253;
+    this.ready = false;
+  }
+  async setKey(raw, iv) {
+    this.key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+    this.gcm = { name: "AES-GCM", iv, additionalData: AAD, tagLength: 128 };
+  }
+  async open() {
+    await this.setKey(KEY0, IV0);
+    const gatt = await this.device.gatt.connect();
+    const svc = await gatt.getPrimaryService(SVC);
+    this.w = await svc.getCharacteristic(CH_WRITE);
+    this.n = await svc.getCharacteristic(CH_NOTIFY);
+    this.onData = (e) => {
+      const v = e.target.value;
+      const b = new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
+      this.rx = this.rx.then(() => this.receive(b)).catch((err) => log("! " + (err.message || err.name)));
+    };
+    this.n.addEventListener("characteristicvaluechanged", this.onData);
+    await this.n.startNotifications();
+    await sleep(300);
+
+    await this.ask(1, 0x0001, [[0xa1, now()]]);
+    const m = parseTlv(await this.ask(1, 0x0003, [[0xa1, now()], [0xa3, unhex("20")], [0xa4, unhex("00f0")]])).map.get(0xa2);
+    if (m && m.length === 2) this.mtu = m[0] | (m[1] << 8);
+    const r29 = await this.ask(1, 0x0029, [[0xa1, now()]]);
+    info0029 = parse0029(r29);
+    detectedModel = detectModel(deviceName, info0029);
+    $("stFw").textContent = (info0029.versions.length ? info0029.versions.join(" / ") : "không rõ") + (info0029.models.length ? " (" + info0029.models.join(",") + ")" : "");
+    await this.ask(1, 0x0005, [[0xa1, now()], [0xa3, unhex("20")], [0xa4, unhex("2901")], [0xa5, unhex("44")], [0xa6, unhex("02")]]);
+
+    const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]);
+    const pub = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey)).slice(1);
+    const peer = parseTlv(await this.ask(1, 0x0021, [[0xa1, pub]])).map.get(0xa1);
+    if (!peer || peer.length !== 64) throw new Error("Thiết bị trả về khóa kết nối lạ.");
+    const peerKey = await crypto.subtle.importKey("raw", cat([4], peer), { name: "ECDH", namedCurve: "P-256" }, false, []);
+    const secret = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: peerKey }, pair.privateKey, 256));
+    await this.setKey(secret.slice(0, 16), secret.slice(16, 28));
+
+    await this.ask(1, 0x0022, [[0xa1, now()], [0xa3, unhex("808fffff")], [0xa5, ascii("CST-8")]]);
+    let auth = await this.ask(1, 0x0027, [[0xa1, now()], [0xa2, ascii(sessionId())]], 5000);
+    const until = Date.now() + 60000;
+    while (auth[0] === 9) {
+      if (Date.now() >= until) throw new Error("Hết giờ chờ bấm nút xác nhận.");
+      this.onConfirm();
+      auth = await this.wait(0x0027, until - Date.now()).catch((e) => { throw e.timeout ? new Error("Hết giờ chờ bấm nút xác nhận.") : e; });
+    }
+    if (auth[0] !== 0) throw new Error("Thiết bị không cho máy này điều khiển (mã " + hex(auth.slice(0, 1)) + ").");
+    log("thiết bị đã cho phép phiên này (chế độ: " + getEffectiveMode() + ")");
+    this.ready = true;
+    await this.read0200().catch((e) => log("0200 không trả lời: " + e.message));
+  }
+  read0200() { return this.ask(0x0f, 0x0200, [[0xa1, unhex("21")], [0xfe, now()]]); }
+  read020a() { return this.ask(0x0f, 0x020a, [[0xa1, unhex("21")], [0xfe, now()]]); }
+  close() {
+    this.ready = false;
+    if (this.n && this.onData) this.n.removeEventListener("characteristicvaluechanged", this.onData);
+    for (const w of this.waiters.values()) w.fail(new Error("Mất kết nối với thiết bị."));
+    this.waiters.clear();
+    if (this.device.gatt.connected) this.device.gatt.disconnect();
+  }
+  send(group, cmd, items) {
+    const job = this.tx.then(async () => {
+      const payload = tlv(items);
+      const body = new Uint8Array(await crypto.subtle.encrypt(this.gcm, this.key, payload));
+      const head = cat([0xff, 0x09], le(body.length + 10, 2), [3, 0, group, (cmd >> 8) | 0x40, cmd & 255], body);
+      const frame = cat(head, [xor(head)]);
+      if (cmd !== 0x0221) log("→ " + cmdName(cmd));
+      if (this.w.properties.writeWithoutResponse) await this.w.writeValueWithoutResponse(frame);
+      else await this.w.writeValueWithResponse(frame);
+    });
+    this.tx = job.catch(() => {});
+    return job;
+  }
+  ask(group, cmd, items, ms = 6000) {
+    const reply = this.wait(cmd, ms), w = this.waiters.get(cmd);
+    this.send(group, cmd, items).catch(w.fail);
+    return reply;
+  }
+  wait(cmd, ms) {
+    return new Promise((resolve, reject) => {
+      const done = (f) => (v) => { clearTimeout(t); if (this.waiters.get(cmd) === w) this.waiters.delete(cmd); f(v); };
+      const w = { ok: done(resolve), fail: done(reject) };
+      const t = setTimeout(() => { const e = new Error("Thiết bị không trả lời lệnh " + cmdName(cmd) + "."); e.timeout = true; w.fail(e); }, ms);
+      this.waiters.set(cmd, w);
+    });
+  }
+  async receive(b) {
+    if (b.length < 10 || b[0] !== 0xff || b[1] !== 9) return;
+    const len = b[2] | (b[3] << 8);
+    if (len > b.length || xor(b.slice(0, len))) return log("! gói tin lỗi checksum");
+    const cmd = ((b[7] & 0xb7) << 8) | b[8], enc = b[7] & 0x40;
+    let p = b.slice(9, len - 1);
+    const parts = this.frags.get(cmd) || [];
+    if (len === this.mtu || parts.length) {
+      const idx = p[0] >> 4, total = p[0] & 15;
+      if (idx !== parts.length + 1) { this.frags.delete(cmd); return log("! lỗi mảnh gói " + cmdName(cmd)); }
+      parts.push(p.slice(1)); this.frags.set(cmd, parts);
+      if (idx !== total) return;
+      p = cat(...parts); this.frags.delete(cmd);
+    }
+    if (enc) p = new Uint8Array(await crypto.subtle.decrypt(this.gcm, this.key, p));
+    if (cmd === 0x0300) {
+      const a = parseTlv(p).map.get(0xa2);
+      if (a && a.length >= 3 && a[0] === 4 && a[1] <= 100 && getEffectiveMode() === "A110A") {
+        $("stBat").textContent = "Pin " + a[1] + "% (cập nhật " + tsNow() + ")";
+      } else {
+        $("stBat").textContent = "Nhận 0x0300 lúc " + tsNow();
       }
+    }
+    log("← " + cmdName(cmd) + "  " + describe(cmd, p));
+    recordPacket("rx", cmd, p);
+    if (cmd === 0x0223) this.send(0x0f, 0x0a23, [[0xa1, unhex("21")], [0xfe, now()]]).catch(() => {});
+    const w = this.waiters.get(cmd);
+    if (w) w.ok(p);
+  }
+}
 
-      function bytesToHex(bytes) {
-        return Array.from(bytes)
-          .map((b) => b.toString(16).padStart(2, "0").toUpperCase())
-          .join(" ");
-      }
+function sessionId() {
+  const fresh = () => hex(crypto.getRandomValues(new Uint8Array(20)));
+  try {
+    let id = localStorage.getItem("ankerSessionId");
+    if (!/^[0-9a-f]{40}$/.test(id || "")) { id = fresh(); localStorage.setItem("ankerSessionId", id); }
+    return id;
+  } catch { return fresh(); }
+}
 
-      function bytesToAscii(bytes) {
-        return Array.from(bytes)
-          .map((b) => (b >= 32 && b <= 126 ? String.fromCharCode(b) : "."))
-          .join("");
-      }
+// ---------- So sánh A/B ----------
+const SNAP_KEY_A = "ankerAbSnapA_v2";
+const SNAP_KEY_B = "ankerAbSnapB_v2";
 
-      function parseHexStringToBytes(raw) {
-        const cleaned = raw.trim();
-        if (!cleaned) return { ok: false, error: "Chuỗi Hex đang trống." };
-        const tokens = cleaned
-          .replace(/0x/gi, "")
-          .replace(/[:,;\-\n\r\t]+/g, " ")
-          .trim()
-          .split(/\s+/)
-          .filter(Boolean);
+function serializeParsed(parsed) {
+  if (!parsed) return null;
+  const redact = $("redact").checked;
+  const entries = parsed.entries.map((e) => {
+    const hidden = redact && looksLikeText(e.val);
+    return { tag: hexTag(e.tag), len: e.len, val: hidden ? "[chuỗi ẩn " + e.len + "B]" : hex(e.val), hidden };
+  });
+  return { status: parsed.status !== null ? hex([parsed.status]) : null, entries, trailing: parsed.trailingHex || "", hasDuplicates: parsed.hasDuplicates };
+}
 
-        const hexParts = [];
-        for (const tok of tokens) {
-          if (!/^[0-9a-fA-F]+$/.test(tok)) {
-            return { ok: false, error: `Ký tự Hex không hợp lệ: "${tok}"` };
-          }
-          if (tok.length % 2 !== 0) {
-            return { ok: false, error: `Byte Hex "${tok}" bị lẻ ký tự (mỗi byte cần 2 ký tự Hex).` };
-          }
-          for (let i = 0; i < tok.length; i += 2) {
-            hexParts.push(parseInt(tok.slice(i, i + 2), 16));
-          }
-        }
-        if (hexParts.length === 0) return { ok: false, error: "Không tìm thấy byte Hex hợp lệ." };
-        return { ok: true, bytes: new Uint8Array(hexParts) };
-      }
+function makeSnapshot() {
+  const c0200 = latestByCmd.get(0x0200);
+  const c020a = latestByCmd.get(0x020a);
+  if (!c0200 && !c020a) return null;
+  return {
+    savedAt: new Date().toISOString(),
+    time: tsNow(),
+    mode: getEffectiveMode(),
+    deviceName: deviceName || "?",
+    fw: info0029 ? info0029.versions.join(" / ") : "?",
+    cmd0200: c0200 ? serializeParsed(c0200.parsed) : null,
+    cmd020a: c020a ? serializeParsed(c020a.parsed) : null
+  };
+}
 
-      function encodePayload(raw, format) {
-        const text = (raw || "").trim();
-        if (!text) return { ok: false, error: "Chưa nhập dữ liệu gói tin." };
-        if (format === "utf8") {
-          const encoder = new TextEncoder();
-          return { ok: true, bytes: encoder.encode(text) };
-        }
-        return parseHexStringToBytes(text);
-      }
+function loadSnap(key) {
+  try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : null; } catch { return null; }
+}
+function saveSnap(key, obj) {
+  try { if (obj) localStorage.setItem(key, JSON.stringify(obj)); else localStorage.removeItem(key); } catch {}
+}
 
-      function normalizeUuidToken(raw) {
-        const s = raw.trim().toLowerCase();
-        if (!s) return { ok: false, error: "UUID trống" };
-        // 16-bit hex like 0x00ff or 00ff
-        if (/^(0x)?[0-9a-f]{4}$/.test(s)) {
-          const val = parseInt(s.replace(/^0x/, ""), 16);
-          return { ok: true, value: val };
-        }
-        // Standard 128-bit UUID
-        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(s)) {
-          return { ok: true, value: s };
-        }
-        return { ok: false, error: `UUID không đúng định dạng: "${raw.trim()}"` };
-      }
-
-      function parseOptionalServices(raw) {
-        const trimmed = (raw || "").trim();
-        if (!trimmed) return { ok: true, services: [] };
-        const parts = trimmed
-          .split(/[\n,;]+/)
-          .map((p) => p.trim())
-          .filter(Boolean);
-        const services = [];
-        for (const p of parts) {
-          const res = normalizeUuidToken(p);
-          if (!res.ok) return { ok: false, error: res.error };
-          if (!services.includes(res.value)) services.push(res.value);
-        }
-        return { ok: true, services };
-      }
-
-      /* ---------- Logging ---------- */
-
-      function addLog(kind, textOrBytes, note) {
-        const time = nowTimeStr();
-        let hex = "";
-        let ascii = "";
-        if (textOrBytes instanceof Uint8Array) {
-          hex = bytesToHex(textOrBytes);
-          ascii = bytesToAscii(textOrBytes);
-        } else {
-          hex = String(textOrBytes);
-        }
-        const entry = { time, kind, hex, ascii, note: note || "" };
-        state.logs.push(entry);
-
-        const row = document.createElement("div");
-        row.className = "log-row";
-
-        const tEl = document.createElement("span");
-        tEl.className = "log-time";
-        tEl.textContent = time;
-
-        const bEl = document.createElement("span");
-        bEl.className = `log-badge ${kind}`;
-        bEl.textContent = kind;
-
-        const msgEl = document.createElement("div");
-        const hexEl = document.createElement("span");
-        hexEl.className = "log-hex";
-        hexEl.textContent = note ? `${hex}  (${note})` : hex;
-        msgEl.appendChild(hexEl);
-
-        if (ascii) {
-          const ascEl = document.createElement("span");
-          ascEl.className = "log-ascii";
-          ascEl.textContent = `| ${ascii} |`;
-          msgEl.appendChild(ascEl);
-        }
-
-        row.appendChild(tEl);
-        row.appendChild(bEl);
-        row.appendChild(msgEl);
-        refs.logTerminal.appendChild(row);
-
-        if (refs.autoScrollToggle.checked) {
-          refs.logTerminal.scrollTop = refs.logTerminal.scrollHeight;
-        }
-      }
-
-      function formatLogsForExport() {
-        return state.logs
-          .map((l) => {
-            const asc = l.ascii ? ` | ${l.ascii} |` : "";
-            const note = l.note ? ` (${l.note})` : "";
-            return `[${l.time}] [${l.kind}] ${l.hex}${note}${asc}`;
-          })
-          .join("\n");
-      }
-
-      /* ---------- Storage ---------- */
-
-      function readFormIntoConfig() {
-        const selectedFilter = document.querySelector('input[name="scanFilterMode"]:checked');
-        state.config = {
-          scanFilterMode: selectedFilter ? selectedFilter.value : "prefix",
-          namePrefix: refs.namePrefixInput.value.trim(),
-          optionalServices: refs.optionalServicesInput.value.trim(),
-          serviceUuid: refs.serviceUuidInput.value.trim().toLowerCase(),
-          writeCharUuid: refs.writeCharUuidInput.value.trim().toLowerCase(),
-          notifyCharUuid: refs.notifyCharUuidInput.value.trim().toLowerCase(),
-          writeMode: refs.writeModeSelect.value,
-          payloadFormat: refs.payloadFormatSelect.value,
-          cmdHandshake: refs.cmdHandshakeInput.value.trim(),
-          cmdClockOn: refs.cmdClockOnInput.value.trim(),
-          cmdClockOff: refs.cmdClockOffInput.value.trim(),
-          cmdQuery: refs.cmdQueryInput.value.trim(),
-          autoHandshake: refs.autoHandshakeToggle.checked
-        };
-      }
-
-      function applyConfigToForm() {
-        const cfg = state.config;
-        const radio = document.querySelector(`input[name="scanFilterMode"][value="${cfg.scanFilterMode}"]`);
-        if (radio) radio.checked = true;
-        refs.namePrefixInput.disabled = cfg.scanFilterMode !== "prefix";
-        refs.namePrefixInput.value = cfg.namePrefix;
-        refs.optionalServicesInput.value = cfg.optionalServices;
-        refs.serviceUuidInput.value = cfg.serviceUuid;
-        refs.writeCharUuidInput.value = cfg.writeCharUuid;
-        refs.notifyCharUuidInput.value = cfg.notifyCharUuid;
-        refs.writeModeSelect.value = cfg.writeMode;
-        refs.payloadFormatSelect.value = cfg.payloadFormat;
-        refs.cmdHandshakeInput.value = cfg.cmdHandshake;
-        refs.cmdClockOnInput.value = cfg.cmdClockOn;
-        refs.cmdClockOffInput.value = cfg.cmdClockOff;
-        refs.cmdQueryInput.value = cfg.cmdQuery;
-        refs.autoHandshakeToggle.checked = Boolean(cfg.autoHandshake);
-      }
-
-      function saveConfig() {
-        readFormIntoConfig();
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.config));
-          showToast("Đã lưu cấu hình vào trình duyệt.", "success");
-          addLog("SYS", "Đã lưu cấu hình giao thức vào localStorage.");
-        } catch (err) {
-          showToast("Không thể lưu cấu hình vào localStorage: " + err.message, "error");
-          addLog("ERR", "Lỗi lưu localStorage: " + err.message);
+function diffSection(title, objA, objB) {
+  if (!objA && !objB) return [title + ": (không có dữ liệu ở cả A và B)"];
+  if (!objA || !objB) return [title + ": chỉ có ở " + (objA ? "A" : "B") + " — không so sánh được."];
+  const mapA = new Map(objA.entries.map((e) => [e.tag, e]));
+  const mapB = new Map(objB.entries.map((e) => [e.tag, e]));
+  const tags = [...new Set([...mapA.keys(), ...mapB.keys()])].sort();
+  const diffs = [], same = [];
+  for (const t of tags) {
+    const a = mapA.get(t), b = mapB.get(t);
+    const va = a ? a.val : "(thiếu)", vb = b ? b.val : "(thiếu)";
+    if (va === vb) { same.push(t); continue; }
+    diffs.push("Tag " + t + ":");
+    diffs.push("  A: " + va);
+    diffs.push("  B: " + vb);
+    if (a && b && !a.hidden && !b.hidden && a.val.length === b.val.length && /^[0-9a-f]+$/.test(a.val)) {
+      const ba = unhex(a.val), bb = unhex(b.val);
+      const byteNotes = [];
+      for (let i = 0; i < ba.length; i++) {
+        if (ba[i] !== bb[i]) {
+          const mask = ba[i] ^ bb[i];
+          byteNotes.push("byte[" + i + "]: " + hexTag(ba[i]) + " → " + hexTag(bb[i]) + " (XOR " + hexTag(mask) + " = " + bitList(mask) + ")");
         }
       }
+      if (byteNotes.length) diffs.push("  Δ: " + byteNotes.join(" | "));
+    }
+  }
+  return [
+    "=== " + title + " ===",
+    "--- CÁC TAG KHÁC NHAU (" + diffs.filter((x) => x.startsWith("Tag ")).length + ") ---",
+    ...(diffs.length ? diffs : ["(Không có tag nào khác nhau)"]),
+    "--- CÁC TAG GIỐNG NHAU (" + same.length + ") ---",
+    same.join(", ") || "(không)"
+  ];
+}
 
-      function loadConfig() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === "object") {
-            state.config = { ...DEFAULT_CONFIG, ...parsed };
-          }
-        } catch (err) {
-          addLog("ERR", "Không đọc được cấu hình đã lưu: " + err.message);
+function buildAbReportText() {
+  const a = loadSnap(SNAP_KEY_A), b = loadSnap(SNAP_KEY_B);
+  if (!a || !b) return "";
+  return [
+    "=== BÁO CÁO SO SÁNH A/B — ANKER FF09 ===",
+    "Chế độ: A=" + a.mode + " | B=" + b.mode,
+    "Thiết bị: A=" + a.deviceName + " | B=" + b.deviceName,
+    "Phiên bản 0x0029: A=" + a.fw + " | B=" + b.fw,
+    "Lưu A: " + a.time + " (0200:" + (a.cmd0200 ? a.cmd0200.entries.length + " TLV" : "—") + ", 020A:" + (a.cmd020a ? a.cmd020a.entries.length + " TLV" : "—") + ")",
+    "Lưu B: " + b.time + " (0200:" + (b.cmd0200 ? b.cmd0200.entries.length + " TLV" : "—") + ", 020A:" + (b.cmd020a ? b.cmd020a.entries.length + " TLV" : "—") + ")",
+    "",
+    ...diffSection("0x0200", a.cmd0200, b.cmd0200),
+    "",
+    ...diffSection("0x020A", a.cmd020a, b.cmd020a)
+  ].join("\n");
+}
+
+function renderSnapUi() {
+  const a = loadSnap(SNAP_KEY_A), b = loadSnap(SNAP_KEY_B);
+  $("snapAInfo").textContent = a ? (a.time + " • " + a.mode + " • 0200:" + (a.cmd0200 ? a.cmd0200.entries.length : 0) + " | 020A:" + (a.cmd020a ? a.cmd020a.entries.length : 0)) : "Chưa lưu";
+  $("snapBInfo").textContent = b ? (b.time + " • " + b.mode + " • 0200:" + (b.cmd0200 ? b.cmd0200.entries.length : 0) + " | 020A:" + (b.cmd020a ? b.cmd020a.entries.length : 0)) : "Chưa lưu";
+  const txt = buildAbReportText();
+  $("abReport").textContent = txt || "Chưa có đủ bản A và bản B để so sánh.";
+  $("copyAb").disabled = !txt;
+  $("downloadAb").disabled = !txt;
+}
+
+// ---------- Xuất JSON / CSV ----------
+function buildExportJson() {
+  const redact = $("redact").checked;
+  const events = eventLog.map((ev) => ({
+    iso: ev.iso, time: ev.time, dir: ev.dir, cmd: "0x" + ev.cmd, bytes: ev.bytes,
+    status: ev.status,
+    tlv: ev.parsed ? ev.parsed.entries.map((e) => ({
+      tag: hexTag(e.tag), len: e.len, val: formatVal(e.val, redact)
+    })) : null
+  }));
+  const latest = {};
+  for (const [cmd, item] of latestByCmd.entries()) {
+    latest["0x" + cmdName(cmd)] = { time: item.time, count: item.count, data: serializeParsed(item.parsed) };
+  }
+  return JSON.stringify({
+    exportedAt: new Date().toISOString(),
+    redacted: redact,
+    mode: getEffectiveMode(),
+    deviceName: deviceName || null,
+    info0029,
+    snapshotA: loadSnap(SNAP_KEY_A),
+    snapshotB: loadSnap(SNAP_KEY_B),
+    latestByCmd: latest,
+    events
+  }, null, 2);
+}
+
+function buildExportCsv() {
+  const redact = $("redact").checked;
+  const esc = (s) => '"' + String(s).replace(/"/g, '""') + '"';
+  const rows = [["iso", "time", "dir", "cmd", "bytes", "status", "tlv_summary"].join(",")];
+  for (const ev of eventLog) {
+    rows.push([
+      esc(ev.iso), esc(ev.time), esc(ev.dir), esc("0x" + ev.cmd),
+      ev.bytes, esc(ev.status || ""),
+      esc(ev.parsed ? formatTlvText(ev.parsed, redact) : "")
+    ].join(","));
+  }
+  return rows.join("\n");
+}
+
+function refreshExportButtons() {
+  const hasAny = eventLog.length > 0 || latestByCmd.size > 0;
+  $("exportJson").disabled = !hasAny;
+  $("copyJson").disabled = !hasAny;
+  $("exportCsv").disabled = eventLog.length === 0;
+}
+
+// ---------- Vòng đọc định kỳ ----------
+function restartPolling() {
+  clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    if (!session || !session.ready || busy) return;
+    if ($("poll0200").checked) await session.read0200().catch((e) => log("! đọc 0200 lỗi: " + e.message));
+    if ($("poll020a").checked && getEffectiveMode() === "A2687") await session.read020a().catch((e) => log("! đọc 020A lỗi: " + e.message));
+  }, 10000);
+}
+
+// ---------- Gửi lệnh FF09 thủ công ----------
+function addTlvRow(tag = "", val = "") {
+  const row = document.createElement("div");
+  row.className = "tlv-row";
+  const t = document.createElement("input");
+  t.type = "text"; t.placeholder = "Tag (a1)"; t.value = tag; t.maxLength = 4;
+  const v = document.createElement("input");
+  v.type = "text"; v.placeholder = "Value hex (21)"; v.value = val;
+  const del = document.createElement("button");
+  del.type = "button"; del.className = "danger"; del.textContent = "Xóa";
+  del.onclick = () => row.remove();
+  row.append(t, v, del);
+  $("tlvList").appendChild(row);
+}
+addTlvRow("a1", "21");
+
+// ---------- Phần riêng A110A (0x0207 / 0x0220 / 0x0221 + Ảnh/GIF) ----------
+const ACK_EVERY = 10, STYLE_BUILTIN = 0, STYLE_PICTURE = 2;
+const status0 = (p) => (p.length ? p[0] : 0xff);
+const pictureItems = (id, crc, style = STYLE_PICTURE) => [
+  [0xa1, unhex("21")], [0xa3, typed(1, [style])], [0xa4, typed(4, le(id, 4))], [0xa6, typed(4, le(crc, 4))], [0xfe, now()]
+];
+const builtinItems = (n) => [
+  [0xa1, unhex("21")], [0xa3, typed(1, [STYLE_BUILTIN])], [0xa4, typed(4, le(n, 4))], [0xfe, now()]
+];
+const startItems = (id, crc, size, chunk, count, fileType = 0) => [
+  [0xa1, unhex("21")], [0xa2, typed(1, [fileType])], [0xa3, typed(4, le(id, 4))], [0xa4, typed(4, le(crc, 4))],
+  [0xa5, typed(3, le(size, 4))], [0xa6, typed(1, [ACK_EVERY])], [0xa7, typed(2, le(chunk, 2))],
+  [0xa8, typed(2, le(count, 2))], [0xfe, now()]
+];
+const chunkItems = (i, part) => [[0xa1, unhex("21")], [0xa2, typed(2, le(i, 2))], [0xa3, typed(4, part)]];
+
+function screenStateA110A(p) {
+  const e = parseTlv(p).map.get(0xe1);
+  return e && e.length >= 7 && e[0] === 4 ? { kind: e[2], id: e[3] + e[4] * 256 + e[5] * 65536 + e[6] * 16777216 } : null;
+}
+
+async function uploadA110A(s, bytes, onProgress, cancelled, opts = {}) {
+  const chunk = opts.chunk || 240;
+  const style = opts.style !== undefined ? opts.style : STYLE_PICTURE;
+  const fileType = opts.fileType !== undefined ? opts.fileType : 0;
+  const label = opts.label || "ảnh";
+  if (!bytes || !bytes.length) throw new Error("Dữ liệu tệp rỗng.");
+  const crc = crc32(bytes), id = 1000 + (crc % 60000), count = Math.ceil(bytes.length / chunk);
+  log(label + " A110A " + bytes.length + " byte, " + count + " gói " + chunk + " byte, mã " + id + " (a3=" + style + ", a2=" + fileType + ")");
+  const first = status0(await s.ask(0x0f, 0x0207, pictureItems(id, crc, style)));
+  if (first !== 0 && first !== 0x11) throw new Error("Pin không nhận lệnh 0x0207 (mã " + hex([first]) + ").");
+  if (first === 0) {
+    log("pin báo mã " + id + " đã có sẵn (không truyền lại gói 0221)");
+  } else {
+    const start = status0(await s.ask(0x0f, 0x0220, startItems(id, crc, bytes.length, chunk, count, fileType)));
+    if (start !== 0) throw new Error("Pin từ chối nhận dữ liệu ở 0x0220 (mã " + hex([start]) + ").");
+    await sleep(200);
+    let applied;
+    for (let i = 0; i < count; i++) {
+      if (cancelled()) throw new Error("Đã dừng gửi.");
+      const items = chunkItems(i, bytes.subarray(i * chunk, (i + 1) * chunk)), last = i + 1 === count;
+      if (last) { applied = s.wait(0x0207, 15000); applied.catch(() => {}); }
+      try {
+        if (last || (i + 1) % ACK_EVERY === 0) {
+          const p = await s.ask(0x0f, 0x0221, items, 10000), c = status0(p), next = parseTlv(p).map.get(0xa2);
+          if (c !== 0 && !(last && c === 0x10)) throw new Error("Pin báo lỗi ở gói " + (i + 1) + "/" + count + " (mã " + hex([c]) + ").");
+          if (next && next.length >= 3 && (next[1] | (next[2] << 8)) !== i + 1) throw new Error("Thiếu dữ liệu ở gói " + (i + 1) + "/" + count + ".");
+        } else { await s.send(0x0f, 0x0221, items); await sleep(40); }
+      } catch (e) {
+        if (i === 0 && chunk > 156 && e instanceof DOMException && s.device.gatt.connected) {
+          log("gói dài lỗi, chuyển gói 156 byte");
+          return uploadA110A(s, bytes, onProgress, cancelled, { chunk: 156, style, fileType, label });
         }
+        throw e;
       }
+      onProgress((i + 1) / count);
+    }
+    const done = status0(await applied);
+    if (done !== 0) throw new Error("Nhận đủ dữ liệu nhưng pin không áp dụng được (mã " + hex([done]) + ").");
+  }
+  const st = screenStateA110A(await s.read0200());
+  if (!st || st.kind !== style || st.id !== id) {
+    throw new Error("Pin trả trạng thái 00 nhưng e1 chưa khớp (kind=" + (st ? st.kind : "?") + ", id=" + (st ? st.id : "?") + "). Kiểm tra màn hình và nhật ký 0200.");
+  }
+}
 
-      /* ---------- UI Rendering ---------- */
+// Bộ nén JPEG 4:4:4 cho A110A
+const range = (n) => Array.from({ length: n }, (_, i) => i);
+const ZZ = [0,1,8,16,9,2,3,10,17,24,32,25,18,11,4,5,12,19,26,33,40,48,41,34,27,20,13,6,7,14,21,28,35,42,49,56,57,50,43,36,29,22,15,23,30,37,44,51,58,59,52,45,38,31,39,46,53,60,61,54,47,55,62,63];
+const QL = [16,11,10,16,24,40,51,61,12,12,14,19,26,58,60,55,14,13,16,24,40,57,69,56,14,17,22,29,51,87,80,62,18,22,37,56,68,109,103,77,24,35,55,64,81,104,113,92,49,64,78,87,103,121,120,101,72,92,95,98,112,100,103,99];
+const QC = range(64).map((i) => ({ 0: 17, 1: 18, 2: 24, 3: 47, 8: 18, 9: 21, 10: 26, 11: 66, 16: 24, 17: 26, 18: 56, 24: 47, 25: 66 })[i] || 99);
+const HUFF = [
+  [0x00, unhex("00010501010101010100000000000000"), Uint8Array.from(range(12))],
+  [0x10, unhex("0002010303020403050504040000017d"), unhex("01020300041105122131410613516107227114328191a1082342b1c11552d1f02433627282090a161718191a25262728292a3435363738393a434445464748494a535455565758595a636465666768696a737475767778797a838485868788898a92939495969798999aa2a3a4a5a6a7a8a9aab2b3b4b5b6b7b8b9bac2c3c4c5c6c7c8c9cad2d3d4d5d6d7d8d9dae1e2e3e4e5e6e7e8e9eaf1f2f3f4f5f6f7f8f9fa")],
+  [0x01, unhex("00030101010101010101010000000000"), Uint8Array.from(range(12))],
+  [0x11, unhex("00020102040403040705040400010277"), unhex("000102031104052131061241510761711322328108144291a1b1c109233352f0156272d10a162434e125f11718191a262728292a35363738393a434445464748494a535455565758595a636465666768696a737475767778797a82838485868788898a92939495969798999aa2a3a4a5a6a7a8a9aab2b3b4b5b6b7b8b9bac2c3c4c5c6c7c8c9cad2d3d4d5d6d7d8d9dae2e3e4e5e6e7e8e9eaf2f3f4f5f6f7f8f9fa")]
+];
+const CODES = HUFF.map(([, counts, vals]) => {
+  const m = []; let code = 0, k = 0;
+  counts.forEach((n, i) => { while (n--) m[vals[k++]] = [code++, i + 1]; code <<= 1; });
+  return m;
+});
+const COS = range(8).map((u) => range(8).map((x) => Math.cos(((2 * x + 1) * u * Math.PI) / 16) * (u ? 0.5 : Math.SQRT1_2 / 2)));
+function encodeJpeg(rgba, w, h, quality) {
+  const scale = quality < 50 ? 5000 / quality : 200 - 2 * quality;
+  const [ql, qc] = [QL, QC].map((q) => q.map((v) => Math.min(255, Math.max(1, Math.floor((v * scale + 50) / 100)))));
+  const out = [0xff, 0xd8], seg = (m, ...b) => { const n = b.length + 2; out.push(0xff, m, n >> 8, n & 255, ...b); };
+  seg(0xe0, 0x4a, 0x46, 0x49, 0x46, 0, 1, 2, 1, 0, 0x48, 0, 0x48, 0, 0);
+  seg(0xdb, 0, ...ZZ.map((i) => ql[i])); seg(0xdb, 1, ...ZZ.map((i) => qc[i]));
+  seg(0xc0, 8, h >> 8, h & 255, w >> 8, w & 255, 3, 1, 0x11, 0, 2, 0x11, 1, 3, 0x11, 1);
+  for (const [id, counts, vals] of HUFF) seg(0xc4, id, ...counts, ...vals);
+  seg(0xda, 3, 1, 0x00, 2, 0x11, 3, 0x11, 0, 63, 0);
+  let acc = 0, bits = 0;
+  const put = (v, n) => { for (let i = n - 1; i >= 0; i--) { acc = (acc << 1) | ((v >> i) & 1); if (++bits === 8) { out.push(acc); if (acc === 255) out.push(0); acc = bits = 0; } } };
+  const num = (v) => { const n = 32 - Math.clz32(Math.abs(v)); return [n, v < 0 ? v + (1 << n) - 1 : v]; };
+  const pred = [0, 0, 0], px = new Float64Array(64), tmp = new Float64Array(64);
+  for (let by = 0; by < h; by += 8) for (let bx = 0; bx < w; bx += 8) for (let c = 0; c < 3; c++) {
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      const o = ((by + y) * w + bx + x) * 4, R = rgba[o], G = rgba[o + 1], B = rgba[o + 2];
+      px[y * 8 + x] = c === 0 ? 0.299 * R + 0.587 * G + 0.114 * B - 128 : c === 1 ? -0.168736 * R - 0.331264 * G + 0.5 * B : 0.5 * R - 0.418688 * G - 0.081312 * B;
+    }
+    for (let y = 0; y < 8; y++) for (let u = 0; u < 8; u++) { let t = 0; for (let x = 0; x < 8; x++) t += px[y * 8 + x] * COS[u][x]; tmp[y * 8 + u] = t; }
+    const q = c ? qc : ql, z = ZZ.map((i) => { const v = i >> 3, u = i & 7; let t = 0; for (let y = 0; y < 8; y++) t += tmp[y * 8 + u] * COS[v][y]; return Math.round(t / q[i]); });
+    const dc = CODES[c ? 2 : 0], ac = CODES[c ? 3 : 1];
+    const [n, v] = num(z[0] - pred[c]); pred[c] = z[0]; put(...dc[n]); put(v, n);
+    let run = 0, end = 63; while (end && !z[end]) end--;
+    for (let k = 1; k <= end; k++) {
+      if (!z[k]) { run++; continue; }
+      while (run > 15) { put(...ac[0xf0]); run -= 16; }
+      const [m, e] = num(z[k]); put(...ac[(run << 4) | m]); put(e, m); run = 0;
+    }
+    if (end < 63) put(...ac[0]);
+  }
+  if (bits) put(127, 8 - bits);
+  out.push(0xff, 0xd9);
+  return Uint8Array.from(out);
+}
 
-      function checkBleSupport() {
-        const hasBt = typeof navigator !== "undefined" && Boolean(navigator.bluetooth);
-        const isSecure = typeof window !== "undefined" && Boolean(window.isSecureContext);
+// ---------- Canvas & Bộ giải mã GIF (ImageDecoder) ----------
+const cv = $("screen"), cx = cv.getContext("2d");
+let img = null, zoom = 1, ox = 0, oy = 0;
+let gifDecoder = null, gifFrameCount = 0, gifFrameIndex = 0, gifPlaying = false, gifTimer = null, frameReq = 0;
+let rawFileBytes = null, isGifFile = false;
 
-        const problems = [];
-        if (!hasBt) {
-          problems.push("Trình duyệt hiện tại không hỗ trợ Web Bluetooth API (không chạy trên Safari/Firefox). Hãy dùng Google Chrome, Microsoft Edge hoặc Chrome trên Android.");
-        }
-        if (!isSecure) {
-          problems.push("Trang web chưa chạy trong ngữ cảnh bảo mật (HTTPS hoặc localhost). Không thể dùng Web Bluetooth qua file:// — hãy chạy bằng server nội bộ như: python -m http.server 8000.");
-        }
+function stopGifPlay() {
+  gifPlaying = false;
+  clearTimeout(gifTimer);
+  gifTimer = null;
+  $("gifPlay").textContent = "Phát xem trước";
+}
 
-        if (problems.length > 0 && state.mode === "ble") {
-          refs.bleSupportText.textContent = problems.join(" ");
-          refs.bleSupportBanner.classList.remove("hidden");
-        } else if (problems.length > 0) {
-          refs.bleSupportText.textContent = problems.join(" ");
-          refs.bleSupportBanner.classList.add("hidden");
-        } else {
-          refs.bleSupportBanner.classList.add("hidden");
-        }
-        return { hasBt, isSecure };
+function resetImgState() {
+  stopGifPlay();
+  frameReq++;
+  closeMedia(img);
+  img = null;
+  if (gifDecoder) { try { gifDecoder.close(); } catch {} gifDecoder = null; }
+  gifFrameCount = 0;
+  gifFrameIndex = 0;
+  rawFileBytes = null;
+  isGifFile = false;
+  zoom = 1; ox = oy = 0;
+  $("zoom").value = "1";
+  $("zoom").disabled = true;
+  $("gifPanel").hidden = true;
+  $("gifMeta").textContent = "";
+  $("gifFrameInfo").textContent = "";
+  $("gifFrame").value = "0";
+  $("gifFrame").max = "0";
+  $("gifPlay").disabled = true;
+  $("gifFrame").disabled = true;
+}
+
+function drawCanvas() {
+  cx.fillStyle = "#000"; cx.fillRect(0, 0, 240, 240);
+  if (!img) { cx.fillStyle = "#9dabb1"; cx.font = "15px Segoe UI, sans-serif"; cx.textAlign = "center"; cx.fillText("Chưa có ảnh / GIF", 120, 125); return; }
+  const iw = mediaW(img), ih = mediaH(img);
+  const k = Math.max(240 / iw, 240 / ih) * zoom, w = iw * k, h = ih * k;
+  ox = Math.max(-(w - 240) / 2, Math.min((w - 240) / 2, ox)); oy = Math.max(-(h - 240) / 2, Math.min((h - 240) / 2, oy));
+  cx.imageSmoothingQuality = "high";
+  cx.drawImage(img, 120 - w / 2 + ox, 120 - h / 2 + oy, w, h);
+}
+
+async function showGifFrame(idx) {
+  if (!gifDecoder) return null;
+  const clamped = Math.max(0, Math.min(gifFrameCount - 1, idx));
+  const req = ++frameReq;
+  try {
+    const { image } = await gifDecoder.decode({ frameIndex: clamped });
+    if (req !== frameReq) { closeMedia(image); return null; }
+    closeMedia(img);
+    img = image;
+    gifFrameIndex = clamped;
+    $("gifFrame").value = String(clamped);
+    const durMs = image.duration ? Math.max(20, Math.round(image.duration / 1000)) : 100;
+    $("gifFrameInfo").textContent = "Khung " + (clamped + 1) + "/" + gifFrameCount + " • " + durMs + " ms";
+    drawCanvas();
+    return durMs;
+  } catch (e) {
+    if (req === frameReq) log("! không giải mã được khung GIF " + clamped + ": " + e.message);
+    return 100;
+  }
+}
+
+async function startGifPlay() {
+  if (!gifDecoder || gifFrameCount <= 1) return;
+  gifPlaying = true;
+  $("gifPlay").textContent = "Tạm dừng";
+  const dur0 = await showGifFrame(gifFrameIndex);
+  if (!gifPlaying || dur0 === null) return;
+  const step = async () => {
+    if (!gifPlaying || !gifDecoder) return;
+    const dur = await showGifFrame((gifFrameIndex + 1) % gifFrameCount);
+    if (gifPlaying && dur !== null) gifTimer = setTimeout(step, dur);
+  };
+  gifTimer = setTimeout(step, dur0);
+}
+
+function canvasToJpeg() {
+  const data = cx.getImageData(0, 0, 240, 240).data;
+  for (let q = 92; ; q -= 6) { const j = encodeJpeg(data, 240, 240, q); if (j.length <= 25000 || q <= 20) return j; }
+}
+function blackJpeg() {
+  const data = new Uint8ClampedArray(240 * 240 * 4);
+  for (let i = 3; i < data.length; i += 4) data[i] = 255;
+  return encodeJpeg(data, 240, 240, 80);
+}
+
+// ---------- Giao diện & Sự kiện ----------
+function say(id, text, cls = "") { $(id).textContent = text; $(id).className = "msg " + cls; }
+
+function refresh() {
+  const on = !!(session && session.ready);
+  const mode = getEffectiveMode();
+  $("connect").textContent = on ? "Ngắt kết nối" : "Kết nối";
+  $("connect").disabled = busy;
+  $("connectAll").disabled = busy;
+  $("connectAll").hidden = on;
+  $("stMode").textContent = on ? (mode === "A2687" ? "A2687 (Sạc 160W)" : mode === "A110A" ? "A110A (Pin dự phòng)" : "Khác / Chỉ đọc") : "Chưa kết nối";
+  $("stName").textContent = on ? (deviceName || "(không tên)") : "—";
+
+  const banner = $("modeBanner");
+  if (!on) {
+    banner.hidden = true;
+  } else if (mode === "A2687") {
+    banner.hidden = false;
+    banner.textContent = "Đang ở chế độ A2687: Đã bật đọc 0x020A và khóa các nút gửi ảnh/GIF 0x0207 của A110A (vì A2687 dùng 0x021F).";
+  } else if (mode === "A110A") {
+    banner.hidden = false;
+    banner.textContent = "Đang ở chế độ A110A: Đã tắt nút 0x020A và mở khóa mục 6 (Ảnh / GIF qua 0x0207).";
+  } else {
+    banner.hidden = false;
+    banner.textContent = "Chưa tự nhận diện được model từ tên BLE hoặc 0x0029. Chọn thủ công ở ô Chế độ nếu cần.";
+  }
+
+  $("read0200").disabled = !on || busy;
+  $("read020a").disabled = !on || busy || mode !== "A2687";
+  $("poll020a").disabled = mode !== "A2687";
+  if (mode !== "A2687") $("poll020a").checked = false;
+  $("saveA").disabled = !on && latestByCmd.size === 0;
+  $("saveB").disabled = !on && latestByCmd.size === 0;
+  $("sendManual").disabled = !on || busy;
+  $("clearImg").disabled = !img && !rawFileBytes;
+  $("resetScreen").disabled = !on || busy || mode !== "A110A";
+  $("blackTest").disabled = !on || busy || mode !== "A110A";
+  $("sendImg").textContent = isGifFile ? "Gửi khung hiện tại (JPEG)" : "Gửi ảnh (0x0207)";
+  $("sendImg").disabled = !on || busy || mode !== "A110A" || !img;
+  $("sendRawGif").disabled = !on || busy || mode !== "A110A" || !isGifFile || !rawFileBytes;
+  refreshExportButtons();
+  renderSnapUi();
+}
+
+function drop() {
+  clearInterval(pollTimer);
+  const s = session; session = null;
+  if (s) s.close();
+}
+
+async function connect(all) {
+  if (session) { drop(); say("connMsg", "Đã ngắt kết nối.", "muted"); return refresh(); }
+  let device;
+  try {
+    device = await navigator.bluetooth.requestDevice(
+      all
+        ? { acceptAllDevices: true, optionalServices: [SVC, ADV] }
+        : { filters: [{ services: [ADV] }, { namePrefix: "Anker" }, { namePrefix: "A268" }, { namePrefix: "A110" }], optionalServices: [SVC, ADV] }
+    );
+  } catch (e) { if (e.name !== "NotFoundError") say("connMsg", "Không mở được Bluetooth: " + e.message, "bad"); return; }
+
+  busy = true;
+  deviceName = device.name || "";
+  info0029 = null;
+  detectedModel = detectModel(deviceName, null);
+  latestByCmd.clear();
+  renderLiveTable();
+  $("stFw").textContent = "—";
+  $("stBat").textContent = "—";
+  refresh();
+  say("connMsg", "Đang kết nối…", "muted");
+  const s = session = new Session(device);
+  device.addEventListener("gattserverdisconnected", () => {
+    if (session !== s) return;
+    log("mất kết nối");
+    drop();
+    say("connMsg", "Thiết bị đã ngắt kết nối.", "bad");
+    refresh();
+  }, { once: true });
+  s.onConfirm = () => say("connMsg", "Bấm nút trên thiết bị một lần để cho phép máy này (tối đa 60 giây).", "warn");
+
+  try {
+    await s.open();
+    restartPolling();
+    say("connMsg", "Đã kết nối thành công.", "ok");
+  } catch (e) {
+    log("! " + e.message);
+    if (session === s) drop();
+    say("connMsg", "Chưa kết nối được: " + e.message + " Tắt hẳn app Anker rồi thử lại.", "bad");
+  }
+  busy = false;
+  refresh();
+}
+
+async function runJob(msgId, fn) {
+  stopGifPlay();
+  busy = true; stopImg = false; refresh();
+  try { await fn(); } catch (e) { log("! " + e.message); say(msgId, e.message, "bad"); }
+  busy = false;
+  $("bar").hidden = true;
+  $("cancelImg").hidden = true;
+  refresh();
+}
+
+$("connect").onclick = () => connect(false);
+$("connectAll").onclick = () => connect(true);
+$("mode").onchange = () => { refresh(); };
+$("redact").onchange = () => { renderLiveTable(); renderSnapUi(); };
+
+$("read0200").onclick = () => runJob("readMsg", async () => {
+  await session.read0200();
+  say("readMsg", "Đã đọc 0x0200 lúc " + tsNow() + ".", "ok");
+});
+$("read020a").onclick = () => runJob("readMsg", async () => {
+  await session.read020a();
+  say("readMsg", "Đã nhận phản hồi 0x020A lúc " + tsNow() + ". Nếu không lỗi, bạn có thể bật 'Tự đọc 0x020A'.", "ok");
+});
+
+$("saveA").onclick = () => {
+  const snap = makeSnapshot();
+  if (!snap) return say("readMsg", "Chưa có dữ liệu 0x0200 hoặc 0x020A để lưu.", "warn");
+  saveSnap(SNAP_KEY_A, snap); renderSnapUi();
+  say("readMsg", "Đã lưu bản A (" + snap.time + ").", "ok");
+};
+$("saveB").onclick = () => {
+  const snap = makeSnapshot();
+  if (!snap) return say("readMsg", "Chưa có dữ liệu 0x0200 hoặc 0x020A để lưu.", "warn");
+  saveSnap(SNAP_KEY_B, snap); renderSnapUi();
+  say("readMsg", "Đã lưu bản B (" + snap.time + ").", "ok");
+};
+$("clearA").onclick = () => { saveSnap(SNAP_KEY_A, null); renderSnapUi(); };
+$("clearB").onclick = () => { saveSnap(SNAP_KEY_B, null); renderSnapUi(); };
+$("copyAb").onclick = () => copyText($("copyAb"), buildAbReportText(), "Chép báo cáo A/B");
+$("downloadAb").onclick = () => {
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+  const ok = downloadText("anker-ab-" + getEffectiveMode().toLowerCase() + "-" + stamp + ".txt", buildAbReportText(), "text/plain;charset=utf-8");
+  say("readMsg", ok ? "Đã tải tệp báo cáo A/B." : "Trình duyệt chặn tải tệp, hãy dùng nút Chép báo cáo A/B.", ok ? "ok" : "warn");
+};
+
+$("exportJson").onclick = () => {
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+  const ok = downloadText("anker-" + getEffectiveMode().toLowerCase() + "-" + stamp + ".json", buildExportJson(), "application/json;charset=utf-8");
+  say("readMsg", ok ? "Đã tải tệp JSON đầy đủ." : "Trình duyệt chặn tải tệp, hãy dùng nút Chép JSON.", ok ? "ok" : "warn");
+};
+$("copyJson").onclick = () => copyText($("copyJson"), buildExportJson(), "Chép JSON");
+$("exportCsv").onclick = () => {
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+  const ok = downloadText("anker-events-" + getEffectiveMode().toLowerCase() + "-" + stamp + ".csv", buildExportCsv(), "text/csv;charset=utf-8");
+  say("readMsg", ok ? "Đã tải tệp CSV sự kiện." : "Không tải được CSV.", ok ? "ok" : "warn");
+};
+$("clearEvents").onclick = () => { latestByCmd.clear(); eventLog.length = 0; renderLiveTable(); refreshExportButtons(); };
+
+$("copyLog").onclick = () => copyText($("copyLog"), lines.join("\n"), "Chép nhật ký");
+$("clearLog").onclick = () => { lines.length = 0; $("log").textContent = ""; $("logCount").textContent = "0"; };
+
+$("addTlv").onclick = () => addTlvRow("", "");
+$("sendManual").onclick = () => runJob("manualMsg", async () => {
+  const gBytes = unhex($("mGroup").value), cBytes = unhex($("mCmd").value);
+  if (gBytes.length !== 1) throw new Error("Group phải đúng 1 byte hex (ví dụ 0f).");
+  if (cBytes.length !== 2) throw new Error("Cmd phải đúng 2 byte hex (ví dụ 0200).");
+  const group = gBytes[0], cmd = (cBytes[0] << 8) | cBytes[1], mode = getEffectiveMode();
+  if (mode === "A2687" && cmd === 0x0207 && !confirm("Cảnh báo: 0x0207 là lệnh màn hình của A110A (A2687 dùng 0x021F). Vẫn gửi?")) return;
+  if (mode === "A110A" && (cmd === 0x020a || cmd === 0x021f) && !confirm("Cảnh báo: 0x" + cmdName(cmd) + " là lệnh của A2687, không phải A110A. Vẫn gửi?")) return;
+  const items = [];
+  for (const row of $("tlvList").children) {
+    const [tIn, vIn] = row.querySelectorAll("input");
+    const tHex = tIn.value.trim();
+    if (!tHex) continue;
+    const tb = unhex(tHex);
+    if (tb.length !== 1) throw new Error("Tag phải đúng 1 byte hex: " + tHex);
+    items.push([tb[0], unhex(vIn.value)]);
+  }
+  if ($("mAddFe").checked && !items.some(([t]) => t === 0xfe)) items.push([0xfe, now()]);
+  say("manualMsg", "Đang gửi 0x" + cmdName(cmd) + "…", "muted");
+  const resp = await session.ask(group, cmd, items);
+  say("manualMsg", "Phản hồi " + cmdName(cmd) + ": " + describe(cmd, resp), "ok");
+});
+
+// Sự kiện mở Ảnh / GIF & điều khiển khung hình
+$("file").onchange = async (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  try {
+    const buf = await f.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    const realGif = isGifMagic(bytes);
+    resetImgState();
+    rawFileBytes = bytes;
+    isGifFile = realGif;
+
+    if (realGif && typeof ImageDecoder === "function") {
+      try {
+        const dec = new ImageDecoder({ data: bytes.slice(), type: "image/gif" });
+        await dec.tracks.ready;
+        await dec.completed.catch(() => {});
+        gifDecoder = dec;
+        gifFrameCount = Math.max(1, (dec.tracks.selectedTrack && dec.tracks.selectedTrack.frameCount) || 1);
+        await showGifFrame(0);
+        const w = img ? mediaW(img) : 0, h = img ? mediaH(img) : 0;
+        const warns = [];
+        if (w !== 240 || h !== 240) warns.push("khác chuẩn 240×240");
+        if (bytes.length > 25000) warns.push("lớn hơn 25 KB");
+        $("gifPanel").hidden = false;
+        $("gifFrame").max = String(Math.max(0, gifFrameCount - 1));
+        $("gifFrame").disabled = gifFrameCount <= 1;
+        $("gifPlay").disabled = gifFrameCount <= 1;
+        const estSec = Math.max(2, Math.ceil(bytes.length / 2000));
+        $("gifMeta").textContent = "GIF " + w + "×" + h + " • " + gifFrameCount + " khung • " + (bytes.length / 1024).toFixed(1) + " KB (ước tính gửi thô ~" + estSec + " giây)" + (warns.length ? " — Lưu ý: " + warns.join(", ") : "");
+        if (gifFrameCount > 1) startGifPlay();
+        say("imgMsg", "Đã mở GIF. Có thể kéo thanh trượt chọn 1 khung để gửi JPEG, hoặc thử nút gửi GIF thô.", "ok");
+      } catch (decErr) {
+        log("! ImageDecoder GIF lỗi, chuyển xem khung đầu: " + decErr.message);
+        img = await createImageBitmap(f);
+        $("gifPanel").hidden = false;
+        $("gifMeta").textContent = "Không tách được khung GIF trên trình duyệt này, vẫn có thể thử gửi tệp GIF thô " + (bytes.length / 1024).toFixed(1) + " KB.";
+        say("imgMsg", "Đã mở GIF (chỉ hiện khung đầu).", "warn");
       }
-
-      function updateStatusBadge() {
-        const b = refs.statusBadge;
-        b.className = "status-badge";
-        if (state.mode === "demo") {
-          b.classList.add("demo");
-          refs.statusText.textContent = "Đang mô phỏng";
-          return;
-        }
-        if (state.bleStatus === "connecting") {
-          b.classList.add("connecting");
-          refs.statusText.textContent = "Đang kết nối...";
-        } else if (state.bleStatus === "connected" && state.device) {
-          b.classList.add("connected");
-          refs.statusText.textContent = `Đã kết nối: ${state.device.name || "Thiết bị BLE"}`;
-        } else if (state.bleStatus === "error") {
-          b.classList.add("error");
-          refs.statusText.textContent = "Lỗi";
-        } else {
-          refs.statusText.textContent = "Chưa kết nối";
-        }
+    } else {
+      img = await createImageBitmap(f);
+      if (realGif) {
+        $("gifPanel").hidden = false;
+        $("gifMeta").textContent = "Trình duyệt này chưa có ImageDecoder (chỉ hiện khung đầu), vẫn có thể thử gửi tệp GIF thô " + (bytes.length / 1024).toFixed(1) + " KB.";
       }
-
-      function updateScreenUI() {
-        const isDemo = state.mode === "demo";
-        const isClockOn = isDemo ? state.demoClockOn : state.bleClockOn;
-        const pureStandby = refs.pureStandbyToggle.checked;
-
-        refs.screenModeTag.textContent = isDemo ? "DEMO" : "WEB BLE";
-        refs.screenModeTag.style.color = isDemo ? "var(--amber)" : "var(--accent)";
-        refs.screenConnLabel.textContent = isDemo
-          ? "BLE • SIM"
-          : (state.bleStatus === "connected" ? "BLE • LINKED" : "BLE • IDLE");
-
-        refs.deviceScreen.classList.toggle("clock-on", isClockOn);
-        refs.deviceScreen.classList.toggle("clock-off", !isClockOn);
-        refs.screenClockPill.textContent = isClockOn ? "CLOCK ON" : "CLOCK OFF";
-        refs.screenClockPill.classList.toggle("on", isClockOn);
-
-        refs.screenOnContent.classList.toggle("hidden", !isClockOn);
-        refs.screenOffContent.classList.toggle("hidden", isClockOn);
-
-        if (!isClockOn) {
-          refs.standbyIconWrap.classList.toggle("hidden", pureStandby);
-          refs.standbyPureText.classList.toggle("hidden", !pureStandby);
-        }
-
-        refs.screenPowerText.textContent = isClockOn ? "Đồng hồ đang bật" : "Chế độ chờ";
-        refs.clockToggleSwitch.checked = isClockOn;
-
-        if (isDemo) {
-          refs.stateCaption.className = "state-caption sim";
-          refs.stateCaption.textContent = "Trạng thái mô phỏng";
-          refs.toggleSubtext.textContent = isClockOn ? "Đang bật (mô phỏng)" : "Đang tắt (mô phỏng)";
-        } else {
-          refs.stateCaption.className = "state-caption tx-only";
-          refs.stateCaption.textContent =
-            state.bleClockSource === "rx"
-              ? "Đã cập nhật theo phản hồi thực tế"
-              : "Theo lệnh đã gửi (chưa có phản hồi xác thực)";
-          refs.toggleSubtext.textContent = isClockOn ? "Trạng thái: Bật (Web BLE)" : "Trạng thái: Tắt (Web BLE)";
-        }
-      }
-
-      function updateModeUI() {
-        const isDemo = state.mode === "demo";
-        refs.modeDemoBtn.classList.toggle("active", isDemo);
-        refs.modeDemoBtn.setAttribute("aria-selected", String(isDemo));
-        refs.modeBleBtn.classList.toggle("active", !isDemo);
-        refs.modeBleBtn.setAttribute("aria-selected", String(!isDemo));
-        refs.quickBleRow.classList.toggle("hidden", isDemo);
-
-        const connected = Boolean(state.device && state.device.gatt && state.device.gatt.connected);
-        refs.btnDisconnectBle.disabled = !connected;
-        refs.quickDisconnectBtn.disabled = !connected;
-        refs.btnRescanGatt.disabled = !connected;
-
-        checkBleSupport();
-        updateStatusBadge();
-        updateScreenUI();
-      }
-
-      function tickClock() {
-        const now = new Date();
-        const hh = String(now.getHours()).padStart(2, "0");
-        const mm = String(now.getMinutes()).padStart(2, "0");
-        const ss = String(now.getSeconds()).padStart(2, "0");
-        refs.digitalTime.textContent = `${hh}:${mm}`;
-        refs.digitalSec.textContent = `:${ss}`;
-        const days = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
-        const dd = String(now.getDate()).padStart(2, "0");
-        const mo = String(now.getMonth() + 1).padStart(2, "0");
-        refs.digitalDate.textContent = `${days[now.getDay()]}, ${dd}/${mo}/${now.getFullYear()}`;
-      }
-
-      /* ---------- Web Bluetooth Operations ---------- */
-
-      function handleGattDisconnected() {
-        state.bleStatus = "disconnected";
-        state.writeChar = null;
-        state.notifyChar = null;
-        state.gattServices = [];
-        updateModeUI();
-        addLog("SYS", "Thiết bị Bluetooth đã ngắt kết nối (gattserverdisconnected).");
-        showToast("Thiết bị BLE đã ngắt kết nối.", "warn");
-      }
-
-      async function connectBle() {
-        readFormIntoConfig();
-        const { hasBt, isSecure } = checkBleSupport();
-        if (!hasBt || !isSecure) {
-          showToast("Môi trường hiện tại chưa hỗ trợ Web Bluetooth.", "error");
-          return;
-        }
-
-        const optParsed = parseOptionalServices(state.config.optionalServices);
-        if (!optParsed.ok) {
-          refs.optionalServicesError.textContent = optParsed.error;
-          refs.optionalServicesError.classList.remove("hidden");
-          showToast(optParsed.error, "error");
-          return;
-        }
-        refs.optionalServicesError.classList.add("hidden");
-
-        const options = {};
-        if (state.config.scanFilterMode === "prefix" && state.config.namePrefix) {
-          options.filters = [{ namePrefix: state.config.namePrefix }];
-        } else {
-          options.acceptAllDevices = true;
-        }
-        if (optParsed.services.length > 0) {
-          options.optionalServices = optParsed.services;
-        }
-
-        try {
-          state.bleStatus = "connecting";
-          updateStatusBadge();
-          addLog("SYS", "Đang mở hộp thoại chọn thiết bị Bluetooth...");
-
-          const device = await navigator.bluetooth.requestDevice(options);
-          state.device = device;
-          device.addEventListener("gattserverdisconnected", handleGattDisconnected);
-
-          refs.deviceNameOut.textContent = device.name || "(Không tên)";
-          refs.deviceIdOut.textContent = device.id || "—";
-
-          addLog("SYS", `Đang kết nối GATT tới "${device.name || device.id}"...`);
-          const server = await device.gatt.connect();
-          state.server = server;
-          state.bleStatus = "connected";
-          updateModeUI();
-          addLog("SYS", `Đã kết nối thành công tới "${device.name || "Thiết bị BLE"}".`);
-          showToast("Kết nối BLE thành công!", "success");
-
-          await discoverGatt();
-
-          // Tự động chọn characteristic nếu đã cấu hình UUID
-          if (state.config.writeCharUuid || state.config.notifyCharUuid) {
-            await bindConfiguredCharacteristics();
-          }
-
-          if (state.config.autoHandshake && state.config.cmdHandshake) {
-            await sendConfiguredCommand("Handshake (tự động)", state.config.cmdHandshake);
-          }
-        } catch (err) {
-          const msg = err && err.message ? err.message : String(err);
-          if (err && err.name === "NotFoundError") {
-            state.bleStatus = "disconnected";
-            addLog("SYS", "Người dùng đã hủy hộp thoại chọn thiết bị.");
-          } else {
-            state.bleStatus = "error";
-            addLog("ERR", `Lỗi kết nối BLE: ${msg}`);
-            showToast(`Lỗi kết nối BLE: ${msg}`, "error");
-          }
-          updateModeUI();
-        }
-      }
-
-      function disconnectBle() {
-        if (state.device && state.device.gatt && state.device.gatt.connected) {
-          state.device.gatt.disconnect();
-        } else {
-          state.bleStatus = "disconnected";
-          updateModeUI();
-        }
-      }
-
-      async function discoverGatt() {
-        if (!state.server || !state.device || !state.device.gatt.connected) {
-          showToast("Chưa kết nối thiết bị BLE.", "warn");
-          return;
-        }
-        refs.gattTree.innerHTML = `<div class="empty-state">Đang quét danh sách Services &amp; Characteristics...</div>`;
-        try {
-          const services = await state.server.getPrimaryServices();
-          state.gattServices = [];
-          refs.gattTree.innerHTML = "";
-          refs.gattCountLabel.textContent = `${services.length} service`;
-
-          if (services.length === 0) {
-            refs.gattTree.innerHTML = `<div class="empty-state">Không tìm thấy Service nào. Hãy kiểm tra lại ô <strong>Optional Services UUID</strong>.</div>`;
-            return;
-          }
-
-          for (const service of services) {
-            let chars = [];
-            try {
-              chars = await service.getCharacteristics();
-            } catch (charErr) {
-              addLog("ERR", `Không đọc được Characteristics của service ${service.uuid}: ${charErr.message}`);
-            }
-            state.gattServices.push({ service, chars });
-            renderGattService(service, chars);
-          }
-          addLog("SYS", `GATT Explorer: đã liệt kê ${services.length} service.`);
-        } catch (err) {
-          const msg = err && err.message ? err.message : String(err);
-          refs.gattTree.innerHTML = `<div class="empty-state">Lỗi quét GATT: ${msg}. Hãy đảm bảo bạn đã khai báo đủ Custom Service UUID trong <strong>Optional Services UUID</strong>.</div>`;
-          addLog("ERR", `Lỗi quét GATT: ${msg}`);
-          showToast("Lỗi quét GATT: " + msg, "error");
-        }
-      }
-
-      function renderGattService(service, chars) {
-        const box = document.createElement("div");
-        box.className = "gatt-service";
-
-        const head = document.createElement("div");
-        head.className = "gatt-service-head";
-        head.innerHTML = `<span>SERVICE: <strong style="color:#7dd3fc;">${service.uuid}</strong></span><span style="color:var(--text-muted);">${chars.length} char</span>`;
-        box.appendChild(head);
-
-        if (chars.length === 0) {
-          const empty = document.createElement("div");
-          empty.className = "gatt-char";
-          empty.innerHTML = `<span class="field-hint">Không có Characteristic nào truy cập được.</span>`;
-          box.appendChild(empty);
-        }
-
-        for (const ch of chars) {
-          const row = document.createElement("div");
-          row.className = "gatt-char";
-
-          const top = document.createElement("div");
-          top.className = "gatt-char-top";
-
-          const uuidEl = document.createElement("span");
-          uuidEl.className = "uuid-text";
-          uuidEl.textContent = ch.uuid;
-
-          const badges = document.createElement("div");
-          badges.className = "badge-list";
-          const props = ch.properties;
-          if (props.read) badges.innerHTML += `<span class="prop-badge read">READ</span>`;
-          if (props.write) badges.innerHTML += `<span class="prop-badge write">WRITE</span>`;
-          if (props.writeWithoutResponse) badges.innerHTML += `<span class="prop-badge write">WRITE_NO_RESP</span>`;
-          if (props.notify) badges.innerHTML += `<span class="prop-badge notify">NOTIFY</span>`;
-          if (props.indicate) badges.innerHTML += `<span class="prop-badge notify">INDICATE</span>`;
-
-          top.appendChild(uuidEl);
-          top.appendChild(badges);
-
-          const actions = document.createElement("div");
-          actions.className = "gatt-actions";
-
-          if (props.write || props.writeWithoutResponse) {
-            const btnW = document.createElement("button");
-            btnW.type = "button";
-            btnW.className = "btn btn-sm";
-            btnW.textContent = "Chọn làm Write";
-            btnW.addEventListener("click", () => {
-              state.writeChar = ch;
-              refs.serviceUuidInput.value = service.uuid;
-              refs.writeCharUuidInput.value = ch.uuid;
-              readFormIntoConfig();
-              addLog("SYS", `Đã chọn Write Char: ${ch.uuid}`);
-              showToast("Đã chọn đặc tính Write (TX).", "success");
-            });
-            actions.appendChild(btnW);
-          }
-
-          if (props.notify || props.indicate) {
-            const btnN = document.createElement("button");
-            btnN.type = "button";
-            btnN.className = "btn btn-sm btn-emerald";
-            btnN.textContent = "Chọn làm Notify + Đăng ký";
-            btnN.addEventListener("click", () => subscribeNotifyChar(service.uuid, ch));
-            actions.appendChild(btnN);
-          }
-
-          if (props.read) {
-            const btnR = document.createElement("button");
-            btnR.type = "button";
-            btnR.className = "btn btn-sm btn-amber";
-            btnR.textContent = "Đọc (Read)";
-            btnR.addEventListener("click", () => readCharacteristic(ch));
-            actions.appendChild(btnR);
-          }
-
-          row.appendChild(top);
-          row.appendChild(actions);
-          box.appendChild(row);
-        }
-
-        refs.gattTree.appendChild(box);
-      }
-
-      function onCharacteristicValueChanged(event) {
-        const dv = event.target.value;
-        const bytes = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
-        addLog("RX", bytes, event.target.uuid);
-      }
-
-      async function subscribeNotifyChar(serviceUuid, ch) {
-        try {
-          await ch.startNotifications();
-          ch.addEventListener("characteristicvaluechanged", onCharacteristicValueChanged);
-          state.notifyChar = ch;
-          if (serviceUuid) refs.serviceUuidInput.value = serviceUuid;
-          refs.notifyCharUuidInput.value = ch.uuid;
-          readFormIntoConfig();
-          addLog("SYS", `Đã đăng ký Notify/Indicate cho: ${ch.uuid}`);
-          showToast("Đã đăng ký nhận dữ liệu Notify (RX).", "success");
-        } catch (err) {
-          addLog("ERR", `Lỗi đăng ký Notify: ${err.message}`);
-          showToast("Lỗi đăng ký Notify: " + err.message, "error");
-        }
-      }
-
-      async function readCharacteristic(ch) {
-        try {
-          const dv = await ch.readValue();
-          const bytes = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
-          addLog("RX", bytes, `READ ${ch.uuid}`);
-        } catch (err) {
-          addLog("ERR", `Lỗi Read (${ch.uuid}): ${err.message}`);
-          showToast("Lỗi đọc dữ liệu: " + err.message, "error");
-        }
-      }
-
-      async function bindConfiguredCharacteristics() {
-        const targetWrite = state.config.writeCharUuid.toLowerCase();
-        const targetNotify = state.config.notifyCharUuid.toLowerCase();
-        for (const item of state.gattServices) {
-          for (const ch of item.chars) {
-            if (targetWrite && ch.uuid.toLowerCase() === targetWrite) {
-              state.writeChar = ch;
-              addLog("SYS", `Tự động liên kết Write Char: ${ch.uuid}`);
-            }
-            if (targetNotify && ch.uuid.toLowerCase() === targetNotify) {
-              await subscribeNotifyChar(item.service.uuid, ch);
-            }
-          }
-        }
-      }
-
-      async function writeBytesToBle(bytes, label) {
-        if (!state.device || !state.device.gatt || !state.device.gatt.connected) {
-          showToast("Chưa kết nối thiết bị BLE. Hãy kết nối ở tab Kết nối & GATT.", "warn");
-          return false;
-        }
-        if (!state.writeChar) {
-          showToast("Chưa chọn Write Characteristic UUID (TX). Hãy chọn trong GATT Explorer.", "warn");
-          return false;
-        }
-
-        const mode = state.config.writeMode;
-        try {
-          if (mode === "withoutResponse" && typeof state.writeChar.writeValueWithoutResponse === "function") {
-            await state.writeChar.writeValueWithoutResponse(bytes);
-          } else if (mode === "withResponse" && typeof state.writeChar.writeValueWithResponse === "function") {
-            await state.writeChar.writeValueWithResponse(bytes);
-          } else {
-            await state.writeChar.writeValue(bytes);
-          }
-          addLog("TX", bytes, label);
-          return true;
-        } catch (err) {
-          addLog("ERR", `Lỗi gửi BLE (${label}): ${err.message}`);
-          showToast("Lỗi gửi gói tin BLE: " + err.message, "error");
-          return false;
-        }
-      }
-
-      async function sendConfiguredCommand(label, rawPayload) {
-        readFormIntoConfig();
-        const encoded = encodePayload(rawPayload, state.config.payloadFormat);
-        if (!encoded.ok) {
-          showToast(`${label}: ${encoded.error}`, "warn");
-          addLog("ERR", `${label}: ${encoded.error}`);
-          return false;
-        }
-        if (state.mode === "demo") {
-          addLog("DEMO", encoded.bytes, label);
-          return true;
-        }
-        return await writeBytesToBle(encoded.bytes, label);
-      }
-
-      /* ---------- Clock Actions ---------- */
-
-      async function setClockState(turnOn) {
-        readFormIntoConfig();
-        if (state.mode === "demo") {
-          state.demoClockOn = turnOn;
-          updateScreenUI();
-          const label = turnOn ? "Mô phỏng: BẬT đồng hồ" : "Mô phỏng: TẮT đồng hồ";
-          const raw = turnOn ? state.config.cmdClockOn : state.config.cmdClockOff;
-          if (raw) {
-            const enc = encodePayload(raw, state.config.payloadFormat);
-            if (enc.ok) addLog("DEMO", enc.bytes, label);
-            else addLog("DEMO", label);
-          } else {
-            addLog("DEMO", label);
-          }
-          return;
-        }
-
-        // Web BLE mode
-        const rawCmd = turnOn ? state.config.cmdClockOn : state.config.cmdClockOff;
-        if (!rawCmd) {
-          showToast(`Chưa cấu hình gói tin ${turnOn ? "Bật đồng hồ" : "Tắt đồng hồ"}. Hãy nhập ở tab Cấu hình giao thức.`, "warn");
-          addLog("ERR", `Thiếu gói tin ${turnOn ? "Clock ON" : "Clock OFF"} khi ở chế độ Web BLE.`);
-          return;
-        }
-        const ok = await sendConfiguredCommand(turnOn ? "Clock ON" : "Clock OFF", rawCmd);
-        if (ok) {
-          state.bleClockOn = turnOn;
-          state.bleClockSource = "tx";
-          updateScreenUI();
-        }
-      }
-
-      /* ---------- Event Wiring ---------- */
-
-      refs.modeDemoBtn.addEventListener("click", () => {
-        state.mode = "demo";
-        updateModeUI();
-        addLog("SYS", "Đã chuyển sang chế độ Mô phỏng (Demo).");
-      });
-
-      refs.modeBleBtn.addEventListener("click", () => {
-        state.mode = "ble";
-        updateModeUI();
-        addLog("SYS", "Đã chuyển sang chế độ Bluetooth thật (Web BLE).");
-      });
-
-      refs.pureStandbyToggle.addEventListener("change", updateScreenUI);
-
-      refs.clockToggleSwitch.addEventListener("change", (e) => {
-        setClockState(e.target.checked);
-      });
-
-      refs.btnClockOn.addEventListener("click", () => setClockState(true));
-      refs.btnClockOff.addEventListener("click", () => setClockState(false));
-
-      refs.btnQueryStatus.addEventListener("click", async () => {
-        readFormIntoConfig();
-        if (state.mode === "demo") {
-          addLog("DEMO", `Đọc trạng thái mô phỏng -> Đồng hồ đang ${state.demoClockOn ? "BẬT" : "TẮT"}`);
-          showToast(`Mô phỏng: đồng hồ đang ${state.demoClockOn ? "BẬT" : "TẮT"}.`, "info");
-          return;
-        }
-        if (!state.config.cmdQuery) {
-          showToast("Chưa nhập gói tin Đọc trạng thái (Query Status).", "warn");
-          return;
-        }
-        await sendConfiguredCommand("Query Status", state.config.cmdQuery);
-      });
-
-      refs.btnSendHandshake.addEventListener("click", async () => {
-        readFormIntoConfig();
-        if (state.mode === "demo") {
-          addLog("DEMO", "Mô phỏng gửi Handshake/Init.");
-          showToast("Đã mô phỏng gửi Handshake.", "info");
-          return;
-        }
-        if (!state.config.cmdHandshake) {
-          showToast("Chưa nhập gói tin Handshake/Init.", "warn");
-          return;
-        }
-        await sendConfiguredCommand("Handshake", state.config.cmdHandshake);
-      });
-
-      refs.btnConnectBle.addEventListener("click", connectBle);
-      refs.quickConnectBtn.addEventListener("click", () => {
-        state.mode = "ble";
-        updateModeUI();
-        connectBle();
-      });
-      refs.btnDisconnectBle.addEventListener("click", disconnectBle);
-      refs.quickDisconnectBtn.addEventListener("click", disconnectBle);
-      refs.btnRescanGatt.addEventListener("click", discoverGatt);
-
-      document.querySelectorAll('input[name="scanFilterMode"]').forEach((radio) => {
-        radio.addEventListener("change", () => {
-          refs.namePrefixInput.disabled = radio.value !== "prefix" && radio.checked;
-          if (radio.value === "prefix" && radio.checked) refs.namePrefixInput.disabled = false;
-        });
-      });
-
-      // Tabs
-      document.querySelectorAll(".tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const target = btn.dataset.tab;
-          document.querySelectorAll(".tab-btn").forEach((b) => {
-            const active = b === btn;
-            b.classList.toggle("active", active);
-            b.setAttribute("aria-selected", String(active));
-          });
-          document.querySelectorAll(".tab-panel").forEach((p) => {
-            p.classList.toggle("active", p.id === `tab-${target}`);
-          });
-        });
-      });
-
-      // Config buttons
-      refs.btnSaveConfig.addEventListener("click", saveConfig);
-
-      refs.btnExportJson.addEventListener("click", () => {
-        readFormIntoConfig();
-        const blob = new Blob([JSON.stringify(state.config, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "anker-prime-a110a-config.json";
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast("Đã xuất file cấu hình JSON.", "success");
-      });
-
-      refs.btnImportJson.addEventListener("click", () => refs.importJsonFile.click());
-
-      refs.importJsonFile.addEventListener("change", (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const parsed = JSON.parse(String(reader.result));
-            state.config = { ...DEFAULT_CONFIG, ...parsed };
-            applyConfigToForm();
-            saveConfig();
-          } catch (err) {
-            showToast("File JSON không hợp lệ: " + err.message, "error");
-          }
-        };
-        reader.readAsText(file);
-        e.target.value = "";
-      });
-
-      refs.btnResetConfig.addEventListener("click", () => {
-        state.config = { ...DEFAULT_CONFIG };
-        applyConfigToForm();
-        try {
-          localStorage.removeItem(STORAGE_KEY);
-        } catch (_) {}
-        showToast("Đã đặt lại cấu hình mặc định (rỗng).", "info");
-        addLog("SYS", "Đã đặt lại cấu hình mặc định.");
-      });
-
-      // Custom packet sender
-      refs.btnSendCustom.addEventListener("click", async () => {
-        const raw = refs.customPacketInput.value;
-        await sendConfiguredCommand("Custom", raw);
-      });
-
-      // Log controls
-      refs.btnClearLog.addEventListener("click", () => {
-        state.logs = [];
-        refs.logTerminal.innerHTML = "";
-      });
-
-      refs.btnCopyLog.addEventListener("click", () => {
-        const text = formatLogsForExport();
-        if (!text) {
-          showToast("Chưa có nội dung log để sao chép.", "warn");
-          return;
-        }
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        try {
-          document.execCommand("copy");
-          showToast("Đã sao chép nhật ký vào bộ nhớ tạm.", "success");
-        } catch (err) {
-          showToast("Không thể sao chép log: " + err.message, "error");
-        }
-        ta.remove();
-      });
-
-      refs.btnDownloadLog.addEventListener("click", () => {
-        const text = formatLogsForExport();
-        if (!text) {
-          showToast("Chưa có nội dung log để tải xuống.", "warn");
-          return;
-        }
-        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "anker-a110a-ble-log.txt";
-        a.click();
-        URL.revokeObjectURL(url);
-      });
-
-      /* ---------- Init ---------- */
-      loadConfig();
-      applyConfigToForm();
-      tickClock();
-      setInterval(tickClock, 1000);
-      updateModeUI();
-      addLog("SYS", "Khởi tạo thành công. Đang chạy chế độ Mô phỏng (Demo).");
-      addLog("SYS", "Các UUID và gói tin Hex được để trống mặc định để bạn tự nhập/khám phá từ thiết bị thật.");
-    })();
-  </script>
+      say("imgMsg", realGif ? "Đã mở GIF (chỉ hiện khung đầu)." : "Kéo ảnh hoặc dùng phím mũi tên để canh khung.", "muted");
+    }
+    $("zoom").disabled = !img;
+  } catch (err) {
+    resetImgState();
+    log("! mở tệp lỗi: " + err.message);
+    say("imgMsg", "Không mở được tệp này: " + err.message, "bad");
+  }
+  drawCanvas();
+  refresh();
+};
+
+$("clearImg").onclick = () => {
+  resetImgState();
+  drawCanvas();
+  say("imgMsg", "Đã bỏ tệp. Chọn ảnh hoặc tệp .gif để tiếp tục.", "muted");
+  refresh();
+};
+$("gifPlay").onclick = () => { if (gifPlaying) stopGifPlay(); else startGifPlay(); };
+$("gifFrame").oninput = (e) => { stopGifPlay(); showGifFrame(parseInt(e.target.value, 10)); };
+
+$("zoom").oninput = (e) => { const z = +e.target.value; ox *= z / zoom; oy *= z / zoom; zoom = z; drawCanvas(); };
+cv.onpointerdown = (e) => cv.setPointerCapture(e.pointerId);
+cv.onpointermove = (e) => { if (e.buttons) { ox += e.movementX; oy += e.movementY; drawCanvas(); } };
+cv.onkeydown = (e) => { const d = { ArrowLeft: [-4, 0], ArrowRight: [4, 0], ArrowUp: [0, -4], ArrowDown: [0, 4] }[e.key]; if (d) { e.preventDefault(); ox += d[0]; oy += d[1]; drawCanvas(); } };
+
+$("resetScreen").onclick = () => runJob("sendMsg", async () => {
+  const c = status0(await session.ask(0x0f, 0x0207, builtinItems(0)));
+  if (c !== 0) throw new Error("Không đổi được màn hình (mã " + hex([c]) + ").");
+  say("sendMsg", "Đã về đồng hồ gốc A110A.", "ok");
+});
+$("blackTest").onclick = () => runJob("sendMsg", async () => {
+  $("bar").value = 0; $("bar").hidden = false; $("cancelImg").hidden = false;
+  await uploadA110A(session, blackJpeg(), (v) => { $("bar").value = v; }, () => stopImg, { label: "nền đen" });
+  say("sendMsg", "Đã gửi nền đen 240×240 lên A110A.", "ok");
+});
+$("sendImg").onclick = () => runJob("sendMsg", async () => {
+  $("bar").value = 0; $("bar").hidden = false; $("cancelImg").hidden = false;
+  await uploadA110A(session, canvasToJpeg(), (v) => { $("bar").value = v; }, () => stopImg, { label: isGifFile ? "khung GIF (JPEG)" : "ảnh" });
+  say("sendMsg", isGifFile ? "Đã gửi khung GIF hiện tại (dạng JPEG) lên A110A." : "Đã gửi ảnh lên A110A.", "ok");
+});
+$("sendRawGif").onclick = () => runJob("sendMsg", async () => {
+  if (!isGifFile || !rawFileBytes) throw new Error("Chưa mở tệp GIF hợp lệ.");
+  const style = parseInt($("gifStyle").value, 10);
+  const fileType = parseInt($("gifType").value, 10);
+  const notes = [];
+  if (img && (mediaW(img) !== 240 || mediaH(img) !== 240)) notes.push("kích thước " + mediaW(img) + "×" + mediaH(img) + " (khác 240×240)");
+  if (rawFileBytes.length > 25000) notes.push("dung lượng " + (rawFileBytes.length / 1024).toFixed(1) + " KB (lớn hơn mức ~25 KB thường dùng)");
+  const msg = "Firmware v0.0.5.2 chưa được xác nhận hỗ trợ phát GIF động.\n" +
+    (notes.length ? "Lưu ý tệp hiện tại: " + notes.join(", ") + ".\n" : "") +
+    "Sẽ gửi nguyên " + rawFileBytes.length + " byte qua 0x0207 (a3=" + style + ") / 0x0220 (a2=" + fileType + ").\n" +
+    "Nếu pin báo lỗi hoặc hiện màn hình trống, bấm 'Về đồng hồ gốc'. Tiếp tục?";
+  if (!confirm(msg)) return;
+  $("bar").value = 0; $("bar").hidden = false; $("cancelImg").hidden = false;
+  await uploadA110A(session, rawFileBytes, (v) => { $("bar").value = v; }, () => stopImg, { style, fileType, label: "GIF thô" });
+  say("sendMsg", "Pin đã nhận tệp GIF thô! Kiểm tra trực tiếp màn hình A110A xem có chuyển động không.", "ok");
+});
+$("cancelImg").onclick = () => { stopImg = true; };
+
+if (!navigator.bluetooth || !window.isSecureContext) {
+  busy = true;
+  say("connMsg", "Trình duyệt không hỗ trợ Web Bluetooth hoặc không phải HTTPS/localhost. Hãy dùng Chrome/Edge trên máy tính.", "bad");
+}
+drawCanvas();
+renderSnapUi();
+refresh();
+</script>
 </body>
 </html>
